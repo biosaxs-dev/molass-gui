@@ -285,3 +285,45 @@ def test_a_failing_second_direction_report_is_shown_not_raised(root, monkeypatch
     view = _view(root, SecondDirectionDecomp(fails="the second-direction report needs the stated error xr.E, which is missing"))
     view._second_dir_btn.invoke()
     assert shown and "stated error" in shown[0][0] and shown[0][1] == "Second direction failed"
+
+class _VerdictReport(_TextReport):
+    """A report of a molass that has the plain verdict (molass-library#424)."""
+
+    def __init__(self, verdict="c2", headline="the extra signal behaves like a c^2 term (concentration dependent, one species)"):
+        super().__init__("second direction report (fake)\n  Verdict: " + headline)
+        self.verdict, self.headline = verdict, headline
+
+
+def test_the_verdict_line_is_a_headline_and_a_colour_and_nothing_for_an_older_molass():
+    line = rank2_report_dialog.verdict_line(_VerdictReport())
+    assert line == ("The extra signal behaves like a c^2 term (concentration dependent, one species)", rank2_report_dialog.VERDICT_COLORS["c2"])
+    for verdict in ("none", "baseline", "c2", "unclear", "not_c2"):
+        assert rank2_report_dialog.verdict_line(_VerdictReport(verdict))[1] == rank2_report_dialog.VERDICT_COLORS[verdict]
+    assert rank2_report_dialog.verdict_line(_TextReport("no verdict here")) is None                  # an older molass
+    assert rank2_report_dialog.verdict_line(_VerdictReport("surprise")) is None and rank2_report_dialog.verdict_line(_VerdictReport("c2", "")) is None
+    assert rank2_report_dialog.verdict_line(None) is None
+
+
+def test_the_second_direction_dialog_shows_the_verdict_line_above_the_text_when_there_is_one(root, monkeypatch):
+    class WithVerdict(SecondDirectionDecomp):
+        def second_direction_report(self):
+            return _VerdictReport()
+
+    opened = []
+    real = rank2_report_dialog.show_rank2_report
+    monkeypatch.setattr(rank2_report_dialog, "show_rank2_report",
+                        lambda win, text, heading=None, title="Rank-2 report", verdict=None: opened.append(real(win, text, heading, title, verdict)))
+    view = _view(root, WithVerdict())
+    view._second_dir_btn.invoke()
+    dlg = opened[-1]
+    assert dlg.verdict_label.cget("text").startswith("The extra signal behaves like a c^2 term")
+    assert str(dlg.verdict_label.cget("foreground")) == rank2_report_dialog.VERDICT_COLORS["c2"]
+    assert dlg.text_widget.get("1.0", "end-1c").startswith("second direction report (fake)\n  Verdict:")      # the Copy text is the library's text, unchanged
+    dlg.copy()
+    assert dlg.clipboard_get() == dlg.text_widget.get("1.0", "end-1c")
+
+
+def test_the_dialog_has_no_verdict_line_for_a_report_without_one(root):
+    dlg = rank2_report_dialog.show_rank2_report(root, "plain text")
+    assert not hasattr(dlg, "verdict_label")
+    dlg.destroy()

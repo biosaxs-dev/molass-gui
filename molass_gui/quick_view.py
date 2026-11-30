@@ -284,16 +284,20 @@ class QuickView:
 
     def _show_second_direction(self):
         """The second-direction report of the decomposition (molass-library#417): evidence for whether the second direction is a pure c^2 term of one
-        species or another time profile, from the data alone. It does not depend on the ranks."""
+        species or another time profile, from the data alone, with the plain verdict of molass-library#424 as one line above it (molass-gui#31). It does
+        not depend on the ranks."""
         from molass_gui.error_dialog import show_error_detail
         from molass_gui.homogeneity_dialog import _heading
         try:
             with busy.working(self._win, self._status_var, "Reading the second direction\u2026", buttons=[self._second_dir_btn]):
-                text = repr(self._decomp.second_direction_report())
+                report = self._decomp.second_direction_report()
+                text = repr(report)
         except Exception as exc:
             show_error_detail(self._win, self._status_var, str(exc) or type(exc).__name__, title="Second direction failed")
             return
-        rank2_report_dialog.show_rank2_report(self._win, text, heading=_heading(self._decomp), title="Second-direction report")
+        line = rank2_report_dialog.verdict_line(report)        # None with a molass that has no verdict: the dialog is as before
+        extra = {"verdict": line} if line else {}
+        rank2_report_dialog.show_rank2_report(self._win, text, heading=_heading(self._decomp), title="Second-direction report", **extra)
 
     def _place_rank2_rows(self):
         """Header, then the rank row (the second-direction button, or a rank-2 summary), then the notice bar."""

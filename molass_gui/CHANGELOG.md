@@ -23,9 +23,14 @@ Headings: **Changed (behavior)**, **Added**, **Requires**.
   the earlier ranks in place and says why in the status line, instead of an unhandled error.
 
 ### Added
+- **The "Second direction…" dialog leads with a plain verdict** (#31): one coloured line above the report text, from the verdict of `second_direction_report()`
+  (biosaxs-dev/molass-library#424): "No second direction above the noise" (no evidence either way), "A baseline-like direction is present: undetermined",
+  "The extra signal behaves like a c^2 term (concentration dependent, one species)" (an interparticle effect or an association: not proof), "…only partly a c^2 term"
+  or "…is not a c^2 term". The text below starts with the verdict and its meaning (the library's own `repr`), so Copy to Clipboard gives the same. The colours
+  are neutral on purpose (no verdict is good or bad). With a `molass` without the verdict the dialog is as before.
 - **"Second direction…" button in the Quick View** (#30): in the row under the header, shown from the start for a single component when the installed molass has
   `Decomposition.second_direction_report()` (molass-library#417). It opens the report (SNR, baseline direction, the time-side indicators against the reference
-  ranges) in the read-only dialog with Copy; it is evidence for telling an interparticle c² term from a second species, not a verdict. The row is now always
+  ranges) in the read-only dialog with Copy; it is evidence for telling an interparticle c² term from a second species (the verdict of #31 comes on top). The row is now always
   present when the button is, and the rank-2 summary, report button and method box wait inside it for a rank-2 component. One component only: `frames=` is not offered.
 - **`--develop`: choose the rank-2 method in the Quick View** (#29): a "Method: soft-bounded | bounded (clip)" box in the row of the rank-2 summary (after the ranks
   were applied with a rank-2 component) calls `decomp.set_rank2_method(...)` and applies the ranks again, so the plots, the summary, the notices and the report are
