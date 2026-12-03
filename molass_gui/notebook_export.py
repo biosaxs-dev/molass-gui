@@ -15,6 +15,7 @@ from tkinter import filedialog, messagebox
 
 import nbformat as nbf
 
+from molass_gui.diagnostics import environment_source
 
 def _md(source):
     return nbf.v4.new_markdown_cell(source)
@@ -76,6 +77,7 @@ def build_notebook(ctx):
         "pipeline from scratch with full notebook flexibility (re-run with "
         "different parameters, compare runs side by side, etc.)."
     )]
+    cells.append(_code(environment_source()))
 
     # ctx.uv_pickat mirrors app.py's optional "UV wavelength (nm)" field --
     # None means the GUI's Load dialog was left blank, so omit the kwarg
@@ -279,6 +281,7 @@ def build_restore_notebook(analysis_folder):
         "if it's idle, this shows the best completed result's score and "
         "a components plot."
     )]
+    cells.append(_code(environment_source()))
 
     cells.append(_code(
         _anomaly_handling_off_source() +

@@ -65,7 +65,7 @@ def test_the_bar_shows_the_first_notice_and_a_details_dialog(root, monkeypatch):
     shown = []
     import molass_gui.error_dialog as error_dialog
     monkeypatch.setattr(error_dialog, "show_error_detail",
-                        lambda win, status_var, message, title="", prefix="": shown.append((message, title)))
+                        lambda win, status_var, message, title="", prefix="", **kwargs: shown.append((message, title)))
     win = tk.Toplevel(root)
     found = build_notices(7, 3, [LIBRARY_WARNING])
     bar = notices.NoticeBar(win, found)

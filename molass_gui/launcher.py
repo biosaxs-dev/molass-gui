@@ -155,6 +155,8 @@ def _ensure_std_streams():
 
 def main():
     _ensure_std_streams()
+    from molass_gui import diagnostics
+    diagnostics.install_warning_log()       # the warnings of this process, for the error report (molass-gui#19)
     import argparse
     from molass_gui import dpi
     parser = argparse.ArgumentParser()

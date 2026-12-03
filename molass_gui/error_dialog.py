@@ -12,6 +12,7 @@ copied for a bug report.
 summary and opens a separate, fixed-size dialog with the full message in a
 selectable/copyable (but read-only) Text widget plus a one-click Copy button.
 """
+import sys
 import tkinter as tk
 from tkinter import ttk
 
@@ -20,7 +21,7 @@ from molass_gui.dpi import geometry
 _STATUS_SUMMARY_MAX = 100
 
 
-def show_error_detail(win, status_var, message, title="Error", prefix="Error"):
+def show_error_detail(win, status_var, message, title="Error", prefix="Error", exc=None, report=True):
     """Show a short summary in ``status_var`` and the full ``message`` in a dialog.
 
     Parameters
@@ -35,7 +36,17 @@ def show_error_detail(win, status_var, message, title="Error", prefix="Error"):
         Dialog window title.
     prefix : str
         Short label prepended to the status-bar summary, e.g. "Error".
+    exc : BaseException or None
+        The exception behind the message, for the traceback of the error report; by default the exception being handled, if any
+        (``sys.exc_info()``).
+    report : bool
+        Offer "Copy error report" (default); ``False`` for a dialog that is not about a failure.
     """
+    from molass_gui import diagnostics
+    if exc is not None:
+        exc_info = (type(exc), exc, exc.__traceback__)
+    else:
+        exc_info = sys.exc_info()
     summary = message if len(message) <= _STATUS_SUMMARY_MAX else message[:_STATUS_SUMMARY_MAX] + "\u2026"
     if status_var is not None:
         status_var.set(f"{prefix}: {summary}  (see dialog)")
@@ -62,9 +73,16 @@ def show_error_detail(win, status_var, message, title="Error", prefix="Error"):
         dlg.clipboard_clear()
         dlg.clipboard_append(message)
 
+    def _copy_report():
+        dlg.clipboard_clear()
+        dlg.clipboard_append(diagnostics.build_error_report(message, exc_info=exc_info))
+
     btns = ttk.Frame(dlg, padding=(8, 0, 8, 8))
     btns.pack(fill=tk.X)
     ttk.Button(btns, text="Copy to Clipboard", command=_copy).pack(side=tk.LEFT)
+    if report:
+        # the message with the traceback, the warnings raised just before it and the versions (molass-gui#19)
+        ttk.Button(btns, text="Copy error report", command=_copy_report).pack(side=tk.LEFT, padx=(8, 0))
     ttk.Button(btns, text="Close", command=dlg.destroy).pack(side=tk.RIGHT)
 
     dlg.grab_set()

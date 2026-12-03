@@ -86,7 +86,7 @@ def test_export_carries_the_chosen_limit():
         ctx = SessionContext(molass_data.SAMPLE1)
         ctx.small_angle_limit = limit
         nb = build_notebook(ctx)
-        src = next(c.source for c in nb.cells if c.cell_type == "code")
+        src = next(c.source for c in nb.cells if c.cell_type == "code" and "trimmed_copy(" in c.source)
         return next(line for line in src.splitlines() if line.startswith("trimmed ="))
 
     assert trimming_line(None) == "trimmed = ssd.trimmed_copy()"

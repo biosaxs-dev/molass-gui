@@ -6,10 +6,12 @@ molass_data = pytest.importorskip("molass_data")
 from molass_gui.notebook_export import build_notebook
 from molass_gui.session_context import SessionContext, to_sample_name
 
+ENVIRONMENT_CELL = "# The versions this session ran with"
+
 
 def _first_code_source(ctx):
     nb = build_notebook(ctx)
-    return next(c.source for c in nb.cells if c.cell_type == "code")
+    return next(c.source for c in nb.cells if c.cell_type == "code" and not c.source.startswith(ENVIRONMENT_CELL))
 
 
 def test_sample_folder_is_recognized():
@@ -130,6 +132,16 @@ def test_export_reflects_switched_off_anomaly_handling(anomaly_handling_off):
 def test_restore_notebook_reflects_switched_off_anomaly_handling(anomaly_handling_off):
     from molass_gui.notebook_export import build_restore_notebook
     nb = build_restore_notebook("some/analysis")
-    src = next(c.source for c in nb.cells if c.cell_type == "code")
+    src = next(c.source for c in nb.cells if c.cell_type == "code" and not c.source.startswith(ENVIRONMENT_CELL))
     assert src.startswith("from molass.Global.Options import set_molass_options")
     assert "rebuild_decomposition_from_recipe(analysis_folder)" in src
+
+
+def test_both_notebooks_start_with_the_versions_of_the_session_molass_gui_19():
+    from molass_gui.notebook_export import build_restore_notebook
+    for nb in (build_notebook(SessionContext(molass_data.SAMPLE1)), build_restore_notebook("some/analysis")):
+        first = next(c.source for c in nb.cells if c.cell_type == "code")
+        assert first.startswith(ENVIRONMENT_CELL) and "molass.version_info()" in first and "molass_gui.__version__" in first
+        compile(first, "<environment cell>", "exec")
+        namespace = {}
+        exec(first, namespace)                           # it runs where molass is installed, and prints the versions

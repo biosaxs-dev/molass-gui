@@ -29,6 +29,9 @@ def capture():
             yield caught
         finally:
             caught.extend(str(w.message).strip() for w in record if issubclass(w.category, UserWarning))
+            from molass_gui import diagnostics
+            for w in record:        # what is swallowed here still belongs to the error report of a failure in this step
+                diagnostics.log_warning(w.category, w.message, w.filename, w.lineno)
 
 
 def count_notice(requested, actual):
@@ -108,4 +111,4 @@ class NoticeBar:
 
     def show_details(self):
         from molass_gui.error_dialog import show_error_detail
-        show_error_detail(self._win, None, details_text(self.notices), title="Notices from molass", prefix="Notice")
+        show_error_detail(self._win, None, details_text(self.notices), title="Notices from molass", prefix="Notice", report=False)

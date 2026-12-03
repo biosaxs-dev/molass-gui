@@ -426,10 +426,10 @@ class QuickView:
         if token is None:
             return
 
-        def on_error(m):
+        def on_error(m, exc=None):
             from molass_gui.error_dialog import show_error_detail
             token.end()
-            show_error_detail(self._win, self._status_var, m, title="Upgrade failed")
+            show_error_detail(self._win, self._status_var, m, title="Upgrade failed", exc=exc)
 
         def worker():
             try:
@@ -438,7 +438,9 @@ class QuickView:
                     upgrade_kwargs['pore_dist'] = pore_dist
                     if ln_pore_sigma is not None:
                         upgrade_kwargs['model_params'] = {'ln_pore_sigma': ln_pore_sigma}
-                upgraded = self._decomp.upgrade(model_key, **upgrade_kwargs)
+                with notices.capture() as caught:
+                    upgraded = self._decomp.upgrade(model_key, **upgrade_kwargs)
+                found = notices.build_notices(caught=caught)
                 model_info = {'model': model_key, 'pore_dist': pore_dist,
                               'ln_pore_sigma': ln_pore_sigma}
                 self._ctx.model_info = model_info
@@ -453,16 +455,16 @@ class QuickView:
                         UpgradedView(upgraded, self._trimmed, self._nc, model_info, self._ctx,
                                      rgcurve=self._rgcurve, score=None, parent=self._win,
                                      app_root=self._app_root, session_tag=self._session_tag,
-                                     back=self._show_again).show()
+                                     back=self._show_again, notices=found).show()
                         self._win.withdraw()  # unmap, not just minimize -- iconify() still leaves a taskbar thumbnail
                     except Exception as exc:  # a Tk callback: its traceback would only reach a stderr nobody reads
-                        on_error(str(exc) or type(exc).__name__)
+                        on_error(str(exc) or type(exc).__name__, exc)
                     else:
                         token.end(status="")
 
                 self._win.after(0, on_main)
             except Exception as exc:
                 msg = str(exc) or type(exc).__name__
-                self._win.after(0, lambda: on_error(msg))
+                self._win.after(0, lambda e=exc: on_error(msg, e))
 
         threading.Thread(target=worker, daemon=True).start()

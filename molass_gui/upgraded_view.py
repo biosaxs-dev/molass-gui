@@ -17,7 +17,7 @@ _NUM_JOBS_DEFAULT = 10
 
 class UpgradedView:
     def __init__(self, decomp, trimmed, nc, model_info, ctx, parent=None, app_root=None,
-                 session_tag=None, rgcurve=None, score=None, back=None):
+                 session_tag=None, rgcurve=None, score=None, back=None, notices=()):
         """
         Parameters
         ----------
@@ -45,6 +45,8 @@ class UpgradedView:
             path, since the model (and thus the optimizer) has changed.
         back : callable or None
             Shows the Quick Optimization View again (the "Quick View" button); called after this view is closed.
+        notices : sequence of str
+            What the library said while the model was upgraded (molass-gui#19): shown as the first one with a Details button.
         """
         self._decomp = decomp
         self._trimmed = trimmed
@@ -57,6 +59,7 @@ class UpgradedView:
         self._rgcurve = rgcurve
         self._score = score
         self._back = back
+        self._notices = list(notices)
         self._plot_state = None
 
     def show(self):
@@ -122,6 +125,8 @@ class UpgradedView:
         ttk.Label(hdr, text=fmt_fronting(self._decomp, show_b=True), foreground="gray").pack(
             side=tk.LEFT, padx=8)
 
+        from molass_gui import notices as notices_module
+        self._notice_bar = notices_module.NoticeBar(win, self._notices)
         # Show plot_components for the current model; overlay Rg curve immediately if
         # QuickView already computed it, otherwise compute it here in the background.
         result = self._decomp.plot_components(rgcurve=self._rgcurve, rg_cmap='YlGn',
