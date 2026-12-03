@@ -104,6 +104,73 @@ def _view(root, decomp):
     return view
 
 
+class Recommendation:
+    ranks = [2, 1, 1]
+    ranks_with_possible = [2, 2, 1]
+
+    def __repr__(self):
+        return "component 1: recommended; component 2: possible; component 3: rank 1"
+
+
+class RecommendDecomp(ReportDecomp):
+    def __init__(self, fails=False):
+        super().__init__()
+        self.xr_ranks = [1, 1]
+        self.update_calls = 0
+        self.r1_values = []
+        self.fails = fails
+
+    def update_xr_ranks(self, ranks):
+        self.update_calls += 1
+        self.xr_ranks = list(ranks)
+
+    def recommend_ranks(self, with_r1=True):
+        self.r1_values.append(with_r1)
+        if self.fails:
+            raise ValueError("the stated error xr.E is missing")
+        return Recommendation()
+
+
+def test_recommend_ranks_is_available_only_when_the_installed_molass_has_it(root):
+    view = _view(root, RecommendDecomp())
+    assert view._recommend_ranks_btn.winfo_manager() == "pack"
+    assert view._recommend_ranks_btn.cget("text") == "Recommend ranks\u2026"
+    assert view._rank2_row.winfo_manager() == "pack"
+    old_view = _view(root, ReportDecomp())
+    assert old_view._recommend_ranks_btn.winfo_manager() == ""
+    assert old_view._rank2_row.winfo_manager() == ""
+
+
+def test_recommend_ranks_fills_the_existing_entry_without_applying_and_shows_details(root, monkeypatch):
+    decomp = RecommendDecomp()
+    view = _view(root, decomp)
+    opened = []
+    monkeypatch.setattr(rank2_report_dialog, "show_rank2_report",
+                        lambda win, text, heading=None, title="Rank-2 report": opened.append((text, title)))
+
+    view._recommend_ranks_btn.invoke()
+
+    assert decomp.r1_values == [True]
+    assert view._ranks_var.get() == "2,2,1" and not view._apply_btn.instate(["disabled"])
+    assert decomp.xr_ranks == [1, 1] and decomp.update_calls == 0
+    assert opened == [(repr(Recommendation()), "Rank recommendation")]
+
+
+def test_recommend_ranks_reports_missing_error_without_filling_the_entry(root, monkeypatch):
+    import molass_gui.error_dialog as error_dialog
+    decomp = RecommendDecomp(fails=True)
+    view = _view(root, decomp)
+    shown = []
+    monkeypatch.setattr(error_dialog, "show_error_detail",
+                        lambda win, status_var, message, title="", prefix="": shown.append((message, title)))
+
+    view._recommend_ranks_btn.invoke()
+
+    assert shown == [("the stated error xr.E is missing", "Rank recommendation failed")]
+    assert view._ranks_var.get() == "" and view._apply_btn.instate(["disabled"])
+    assert decomp.xr_ranks == [1, 1] and decomp.update_calls == 0
+
+
 def test_apply_puts_the_summary_in_the_status_line_and_the_findings_in_the_notice_bar(root):
     view = _view(root, ReportDecomp({0: entry([finding()])}))
     view._ranks_var.set("1,2")

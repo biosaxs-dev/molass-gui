@@ -149,11 +149,14 @@ class QuickView:
 
         self._notice_bar = notices.NoticeBar(win, self._notices)
 
-        # the rank row under the header (molass-gui#26, #27, #29, #30): the second-direction button (always, for one component), then the rank-2 summary and, with a rank-2
-        # component, the report button and (--develop) the method box. Everything here would set the width of the window if it were in the header.
+        # The rank row under the header: available diagnostics and rank-2 tools.
         self._rank2_line_var = tk.StringVar(value="")
         self._rank2_report_text = ""
         self._rank2_row = ttk.Frame(win, padding=(8, 1))
+        self._recommend_ranks_available = callable(getattr(self._decomp, 'recommend_ranks', None))
+        self._recommend_ranks_btn = ttk.Button(self._rank2_row, text="Recommend ranks\u2026", command=self._recommend_ranks)
+        if self._recommend_ranks_available:
+            self._recommend_ranks_btn.pack(side=tk.LEFT, padx=(0, 8))
         self._second_dir_available = hasattr(self._decomp, 'second_direction_report') and self._decomp.get_num_components() == 1
         self._second_dir_btn = ttk.Button(self._rank2_row, text="Second direction\u2026", command=self._show_second_direction)
         if self._second_dir_available:
@@ -221,6 +224,24 @@ class QuickView:
             self._win.after(0, on_main)
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _recommend_ranks(self):
+        from molass_gui.error_dialog import show_error_detail
+        from molass_gui.homogeneity_dialog import _heading
+        try:
+            with busy.working(self._win, self._status_var, "Recommending ranks\u2026",
+                              buttons=[self._recommend_ranks_btn]):
+                recommendation = self._decomp.recommend_ranks(with_r1=True)
+                text = repr(recommendation)
+                ranks = getattr(recommendation, 'ranks_with_possible', recommendation.ranks)
+        except Exception as exc:
+            show_error_detail(self._win, self._status_var, str(exc) or type(exc).__name__,
+                              title="Rank recommendation failed")
+            return
+
+        self._ranks_var.set(",".join(str(rank) for rank in ranks))
+        rank2_report_dialog.show_rank2_report(
+            self._win, text, heading=_heading(self._decomp), title="Rank recommendation")
 
     def _redraw(self):
         if self._rgcurve is not None:
@@ -305,7 +326,8 @@ class QuickView:
         self._rank2_tools.pack_forget()
         if has_rank2:
             self._rank2_tools.pack(side=tk.LEFT)
-        show_row = self._second_dir_available or bool(self._rank2_line_var.get()) or has_rank2
+        show_row = (self._recommend_ranks_available or self._second_dir_available
+                    or bool(self._rank2_line_var.get()) or has_rank2)
         self._rank2_row.pack_forget()
         if show_row:
             self._rank2_row.pack(fill=tk.X, after=self._hdr)

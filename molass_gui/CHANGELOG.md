@@ -23,6 +23,7 @@ Headings: **Changed (behavior)**, **Added**, **Requires**.
   the earlier ranks in place and says why in the status line, instead of an unhandled error.
 
 ### Added
+- **"Recommend ranks…" in the Quick View** (#32): when the installed `molass` provides `Decomposition.recommend_ranks()`, show the per-component recommendation and fill the existing ranks field. The user still presses **Apply** to change the decomposition. The field gets rank 2 for "recommended" and "possible" components (`ranks_with_possible`; "possible" is labeled as such in the report). Hidden when the API is unavailable. The first version does not include the Guinier plot; that remains separate from biosaxs-dev/molass-library#439.
 - **The "Second direction…" dialog leads with a plain verdict** (#31): one coloured line above the report text, from the verdict of `second_direction_report()`
   (biosaxs-dev/molass-library#424): "No second direction above the noise" (no evidence either way), "A baseline-like direction is present: undetermined",
   "The extra signal behaves like a c^2 term (concentration dependent, one species)" (an interparticle effect or an association: not proof), "…only partly a c^2 term"
