@@ -78,9 +78,13 @@ this. The Rigorous run keeps its own live display (progress bar during preparati
 
 molass reports problems as `UserWarning`s (fewer components than requested, an implausible component Rg, an implausible
 UV/XR mapping). The GUI records them around the library call (`notices.capture()`), adds "Asked for N components, got M"
-and shows the first one in a notice bar of the next view with a Details button (`NoticeBar`); nothing pops up. At present
-the Decompose step and the mapping check of the Naive View feed it; a new step that calls a molass computation can do the
-same with `capture()` / `build_notices()`.
+and shows the first one in a notice bar of the next view with a Details button (`NoticeBar`); nothing pops up. The Decompose step and the mapping
+check of the Naive View, the rank-2 Apply of the Quick View and the model upgrade (Quick -> Upgraded View) feed it; a new step that calls a molass
+computation can do the same with `capture()` / `build_notices()`. The Rigorous steps do not yet.
+
+When a step fails, `error_dialog.show_error_detail` offers **Copy error report** (`diagnostics.py`, molass-gui#19): the message, the traceback, the warnings raised
+in the last two minutes (a hook on `warnings.showwarning` installed by the launcher, plus what `capture()` swallowed; a numerical `RuntimeWarning` often names the
+cause that the error text does not) and the versions. The exported notebooks start with a cell that prints the same versions.
 
 ## Sharp edges for anyone extending this GUI
 

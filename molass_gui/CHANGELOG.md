@@ -7,7 +7,9 @@ pipeline; what a menu or button does is a `molass` call, listed in `CONTEXT.md`.
 
 Headings: **Changed (behavior)**, **Added**, **Requires**.
 
-## Unreleased
+## 0.8.0 (2026-12-03)
+
+Headline: **Recommend ranks…** in the Quick View, and a **Copy error report** that carries the traceback, the warnings raised just before the error and the versions.
 
 ### Changed (behavior)
 - **Applying Ranks = 2 in the Quick View leads with the impact** (#26): a row of its own under the header (not the header's status line, where it widened the
@@ -23,7 +25,13 @@ Headings: **Changed (behavior)**, **Added**, **Requires**.
   the earlier ranks in place and says why in the status line, instead of an unhandled error.
 
 ### Added
-- **"Recommend ranks…" in the Quick View** (#32): when the installed `molass` provides `Decomposition.recommend_ranks()`, show the per-component recommendation and fill the existing ranks field. The user still presses **Apply** to change the decomposition. The field gets rank 2 for "recommended" and "possible" components (`ranks_with_possible`; "possible" is labeled as such in the report). Hidden when the API is unavailable. The first version does not include the Guinier plot; that remains separate from biosaxs-dev/molass-library#439.
+- **"Copy error report" in the error dialog** (#19): next to Copy to Clipboard, one text with the message, the traceback (when there is one), the warnings of the last two minutes (the library's
+  numerical `RuntimeWarning`s often name the cause that the error text does not, e.g. a zero elution curve behind "SVD did not converge") and the versions (molass-gui, molass with its source and
+  git commit when it is a checkout, molass_legacy, Python, the platform). The launcher keeps a small log of the process's warnings for it. Dialogs that are not about a failure (the notices) do not offer it.
+- **The warnings of the model upgrade are shown** (#19): the Quick -> Upgraded step is recorded like the Decompose step, and the Upgraded View has the notice bar with the first one and a Details button.
+- **Both exported notebooks start with a cell that prints the versions** (#19): `molass.version_info()` (guarded for an older molass), the git commit of a source checkout, `molass_gui.__version__` and Python.
+  A sidecar file with the data path and the session settings is not written.
+- **"Recommend ranks…" in the Quick View** (#32): when the installed `molass` provides `Decomposition.recommend_ranks()`, show the per-component recommendation and fill the existing ranks field. The user still presses **Apply** to change the decomposition. The field gets rank 2 for "recommended" and "possible" components (`ranks_with_possible`; "possible" is labeled as such in the report). Hidden when the API is unavailable. The first version does not include the Guinier plot; that is `Decomposition.plot_guinier_extensibility()` of molass 1.4.0, not yet in the GUI.
 - **The "Second direction…" dialog leads with a plain verdict** (#31): one coloured line above the report text, from the verdict of `second_direction_report()`
   (biosaxs-dev/molass-library#424): "No second direction above the noise" (no evidence either way), "A baseline-like direction is present: undetermined",
   "The extra signal behaves like a c^2 term (concentration dependent, one species)" (an interparticle effect or an association: not proof), "…only partly a c^2 term"
@@ -43,6 +51,10 @@ Headings: **Changed (behavior)**, **Added**, **Requires**.
 - **Rank-2 report...** button in the Quick View (#27), in the row of the rank-2 summary (it exists only with a rank-2 component, and the header keeps its
   width): opens `decomposition.rank2_report()` as read-only monospace text with **Copy to Clipboard**, to paste into a status record or a mail. It is the
   report computed when the ranks were applied; nothing can be edited (it shows what the data support, it is not a tuning panel).
+
+### Requires
+`molass>=1.4.0`, `molass_legacy>=1.7.4`, Python 3.9 to 3.14 as before. Windows portable zip: `molass-gui-0.8.0-portable-win64.zip` on the
+GitHub Release.
 
 ## 0.7.0 (2026-11-18)
 
