@@ -45,6 +45,16 @@ def _write_launch_breadcrumb(analysis_folder, method):
     except Exception:
         pass
 
+
+def _count_jobs(analysis_folder):
+    """Number of job folders (``optimized/jobs/000``, ...) of an analysis folder; 0 if there is none."""
+    jobs = os.path.join(analysis_folder, "optimized", "jobs")
+    try:
+        return sum(1 for name in os.listdir(jobs) if name.isdigit() and os.path.isdir(os.path.join(jobs, name)))
+    except OSError:
+        return 0
+
+
 class RigorousView:
     def __init__(self, decomp, trimmed, est_kwargs, analysis_folder, ctx=None, parent=None,
                  app_root=None, session_tag=None, score=None):
@@ -679,9 +689,13 @@ class RigorousView:
             pipeline_recipe = self._est_kwargs.get('pipeline_recipe', None)
             method = (pipeline_recipe or {}).get('method', 'BH').upper()
             n = getattr(self, '_resume_jobs_n', 1)
+            base_seed = int((pipeline_recipe or {}).get('optimizer_seed', 1234))
+            n_done = _count_jobs(self._analysis_folder)
             for round_idx in range(n):
                 if self._stopped:
                     break
+                # a new seed for every job of the folder (molass-library#460): a job that did not improve would
+                # otherwise be replayed exactly by the next one (same start, same seed, deterministic search)
                 run_info = self._decomp_for_opt.optimize_rigorously(
                     trimmed_ssd=self._trimmed,
                     async_=True,
@@ -690,6 +704,7 @@ class RigorousView:
                     analysis_folder=self._analysis_folder,
                     pipeline_recipe=pipeline_recipe,
                     clear_jobs=False,
+                    seed=base_seed + n_done + round_idx,
                 )
                 self._job_round = round_idx + 1
                 self._num_jobs = n
