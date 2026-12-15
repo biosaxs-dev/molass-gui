@@ -74,6 +74,8 @@ class ForkDialog:
         self._labels = {self._label(k): k for k in keys}
         self._model_var = tk.StringVar(value=self._label(keys[1] if len(keys) > 1 else keys[0]))
         self._match_var = tk.BooleanVar(value=False)
+        self._start_labels = {label: key for key, label in fork_logic.START_CHOICES}
+        self._start_var = tk.StringVar(value=fork_logic.START_CHOICES[0][1])
         self._folder_var = tk.StringVar(value="")
         self._note_var = tk.StringVar(value="")
         self._method_var = tk.StringVar(value=ctx.method if ctx.method in fork_logic.METHODS else 'BH')
@@ -95,6 +97,11 @@ class ForkDialog:
         self._match_chk = ttk.Checkbutton(f, text="Start near the current curves (GRM, LKM)",
                                           variable=self._match_var)
         self._match_chk.grid(row=row, column=1, columnspan=2, sticky=tk.W, padx=6)
+        row += 1
+        ttk.Label(f, text="Start estimate:").grid(row=row, column=0, sticky=tk.W, pady=2)
+        self._start_box = ttk.Combobox(f, textvariable=self._start_var, values=list(self._start_labels),
+                                       state="readonly", width=32)
+        self._start_box.grid(row=row, column=1, columnspan=2, sticky=tk.W, padx=6)
         row += 1
         ttk.Label(f, text="New folder:").grid(row=row, column=0, sticky=tk.W, pady=2)
         ttk.Entry(f, textvariable=self._folder_var, width=60).grid(row=row, column=1, columnspan=2, padx=6,
@@ -132,7 +139,7 @@ class ForkDialog:
         ttk.Button(buttons, text="Cancel", command=self._close).pack(side=tk.RIGHT, padx=4)
 
         self._on_model_change()
-        for var in (self._model_var, self._match_var, self._folder_var, self._method_var, self._jobs_var):
+        for var in (self._model_var, self._match_var, self._start_var, self._folder_var, self._method_var, self._jobs_var):
             var.trace_add("write", self._invalidate)
         self._model_var.trace_add("write", self._on_model_change)
         dlg.protocol("WM_DELETE_WINDOW", self._close)
@@ -154,6 +161,10 @@ class ForkDialog:
         self._match_chk.state(["!disabled"] if available else ["disabled"])
         if not available:
             self._match_var.set(False)
+        start_ok = fork_logic.start_options_available(key)
+        self._start_box.state(["!disabled"] if start_ok else ["disabled"])
+        if not start_ok:
+            self._start_var.set(fork_logic.START_CHOICES[0][1])
         # the suggested folder follows the model until the user has typed their own
         current = self._folder_var.get()
         if not current or current == getattr(self, "_suggested", None):
@@ -180,14 +191,22 @@ class ForkDialog:
             return
         method = self._method_var.get()
         note = self._note_var.get().strip() or None
+        start = self._start_labels.get(self._start_var.get(), fork_logic.START_DEFAULT)
+        extra = {}
+        upgrade_kwargs = fork_logic.upgrade_kwargs(key, start)
+        if upgrade_kwargs:
+            extra['upgrade_kwargs'] = upgrade_kwargs
         try:
+            import warnings
             with busy.working(self._dlg, self._status_var, "Preparing the new analysis\u2026",
-                              buttons=[self._prepare_btn], key="fork-prepare"):
+                              buttons=[self._prepare_btn], key="fork-prepare"), \
+                    warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
                 from molass.Rigorous.ForkAnalysis import plan_fork
                 info = ctx.source_info()
                 plan = plan_fork(ctx.analysis_folder, folder, model=key, seed='auto',
                                  match_curves=bool(self._match_var.get()), method=method, note=note, info=info,
-                                 optimize_kwargs=dict(async_=True, monitor=False))
+                                 optimize_kwargs=dict(async_=True, monitor=False), **extra)
                 score = plan.score()
         except Exception as exc:
             from molass_gui.error_dialog import show_error_detail
@@ -197,7 +216,8 @@ class ForkDialog:
         info = ctx.source_info()
         self._prepared = (plan, score)
         self._set_preview(fork_logic.summary_lines(plan, score, source_fv=getattr(info, 'fv', None),
-                                                   source_sv=getattr(info, 'sv', None)))
+                                                   source_sv=getattr(info, 'sv', None),
+                                                   notes=fork_logic.warning_notes(caught), start=start))
         self._status_var.set("Ready: Start opens the run in a new window.")
         self._start_btn.state(["!disabled"])
 

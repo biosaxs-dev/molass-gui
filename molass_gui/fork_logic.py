@@ -20,6 +20,44 @@ def model_choices(source_model):
     return [source] + [m for m in UPGRADE_MODELS if m != source]
 
 
+# How the estimate of the new model is made (molass-researcher experiment 80): the default is upgrade() as it is; for EDM
+# the quick shared-column fit can put component 2 on the main peak when b is free (b trades off against a and c_inj),
+# and "no tailing" keeps b <= 0 in that estimate only (the run itself has its own bounds), which started the OAGI
+# analysis at SV 86.8 instead of 62.3.
+START_DEFAULT = 'default'
+START_NO_TAILING = 'notailing'
+START_CHOICES = ((START_DEFAULT, "Default"), (START_NO_TAILING, "No tailing in the start (b \u2264 0)"))
+
+
+def start_options_available(target_model):
+    """Whether the start estimate can be chosen: a model with the tailing parameter b (EDM)."""
+    return str(target_model).lower() == 'edm'
+
+
+def upgrade_kwargs(target_model, start):
+    """The ``upgrade_kwargs`` of ``plan_fork`` for the start estimate chosen (empty for the default)."""
+    if start == START_NO_TAILING and start_options_available(target_model):
+        return {'b_bounds': (None, 0.0)}          # one (lo, hi) for every component
+    return {}
+
+
+_NOTE = ("The EDM fit|The SDM fit|The GRM fit|The LKM fit|collapsed|stated proportions|unrecognized options")
+
+
+def warning_notes(caught):
+    """One short line per library warning about the new model's estimate (a poor or failed fit, a collapsed component,
+    a stance it cannot carry); other warnings are left out."""
+    import re
+    notes = []
+    for w in caught:
+        text = str(w.message)
+        if re.search(_NOTE, text):
+            line = "Warning: " + text.split(". Try ")[0].split(" Options")[0]
+            if line not in notes:
+                notes.append(line[:300])
+    return notes
+
+
 def match_available(source_model, target_model):
     """Whether "start near the current curves" applies: a model change to GRM or LKM."""
     return str(target_model).lower() != str(source_model).lower() and str(target_model).lower() in MATCH_MODELS
@@ -67,8 +105,9 @@ def check_fields(source_model, target_model, match_curves, new_folder, source_fo
     return check_new_folder(new_folder, source_folder)
 
 
-def summary_lines(plan, score, source_fv=None, source_sv=None):
-    """Text for the preview: what job 000 of the new analysis starts from."""
+def summary_lines(plan, score, source_fv=None, source_sv=None, notes=(), start=START_DEFAULT):
+    """Text for the preview: what job 000 of the new analysis starts from, the library's warnings about the estimate
+    (``notes``) and, for an EDM start far below the best of the source, the hint to try "no tailing"."""
     lines = []
     if plan.model != plan.source_model:
         lines.append(f"Model: {plan.source_model.upper()} \u2192 {plan.model.upper()}")
@@ -83,6 +122,10 @@ def summary_lines(plan, score, source_fv=None, source_sv=None):
     if source_sv is not None and source_fv is not None:
         lines.append("Best of this analysis: SV %.2f (fv %.4f)" % (source_sv, source_fv))
     lines.append(f"Method {plan.recipe.get('method', 'bh').upper()}, folder {plan.new_folder}")
+    lines.extend(notes)
+    if (start == START_DEFAULT and start_options_available(plan.model) and source_sv is not None
+            and score.sv < source_sv - 10):
+        lines.append("The start is far below the best of this analysis: try \"No tailing in the start\" and Prepare again.")
     return lines
 
 

@@ -73,6 +73,33 @@ def test_the_preview_says_what_job_000_starts_from():
     assert "unchanged" in same[0] and not any("matched" in line for line in same)
 
 
+def test_the_start_estimate_can_be_chosen_for_edm_only():
+    assert fork_logic.start_options_available("edm") and not fork_logic.start_options_available("grm")
+    assert fork_logic.upgrade_kwargs("edm", fork_logic.START_DEFAULT) == {}
+    assert fork_logic.upgrade_kwargs("edm", fork_logic.START_NO_TAILING) == {'b_bounds': (None, 0.0)}
+    assert fork_logic.upgrade_kwargs("grm", fork_logic.START_NO_TAILING) == {}
+
+
+def test_warnings_about_the_estimate_are_shown_and_others_are_not():
+    caught = [SimpleNamespace(message="The EDM fit is poor: it fits much worse than the decomposition it was upgraded from "
+                                      "(fit quality: poor (relative residual 0.209)). Try another num_components, see fit_quality()."),
+              SimpleNamespace(message="Soft-bounded LRF, component 0: the refinement ended at a bound"),
+              SimpleNamespace(message="Component 2 collapsed in the upgrade: its peak height is 0.10 of the source fit's.")]
+    notes = fork_logic.warning_notes(caught)
+    assert len(notes) == 2 and notes[0].startswith("Warning: The EDM fit is poor") and "Try another" not in notes[0]
+    assert "collapsed" in notes[1]
+
+
+def test_an_edm_start_far_below_the_source_gets_the_hint():
+    plan = _plan(model="edm")
+    low = fork_logic.summary_lines(plan, SimpleNamespace(sv=62.27, fv=-0.97), -1.8, 87.57)
+    assert any("No tailing in the start" in line for line in low)
+    assert not any("No tailing" in line for line in fork_logic.summary_lines(plan, SimpleNamespace(sv=86.8, fv=-1.7), -1.8, 87.57))
+    assert not any("No tailing" in line for line in fork_logic.summary_lines(
+        plan, SimpleNamespace(sv=62.27, fv=-0.97), -1.8, 87.57, start=fork_logic.START_NO_TAILING))
+    assert not any("No tailing" in line for line in fork_logic.summary_lines(_plan(), SimpleNamespace(sv=40, fv=0), -1.8, 87.57))
+
+
 def test_the_run_gets_the_seed_and_what_the_plan_fixed_but_nothing_else():
     extras = fork_logic.optimize_extras(_plan())
     assert extras == dict(seed_params=[1.0, 2.0], seed_source="s", note="n", frozen_param_groups=[0])
@@ -196,6 +223,25 @@ def test_a_folder_that_holds_an_analysis_is_refused_before_anything_is_built(roo
     pump(root)
     assert "already holds an analysis" in dlg._status_var.get()
     assert library.calls == [] and not enabled(dlg._start_btn)
+
+
+def test_the_start_estimate_goes_to_the_plan_for_edm_and_is_reset_for_other_models(root, tmp_path, library):
+    dlg = _dialog(root, tmp_path, [])
+    dlg._model_var.set("EDM")
+    pump(root, 0.05)
+    assert enabled(dlg._start_box)
+    dlg._prepare_btn.invoke()
+    pump(root)
+    assert "upgrade_kwargs" not in library.calls[-1][2]                        # the default adds nothing
+    dlg._start_var.set("No tailing in the start (b \u2264 0)")
+    pump(root, 0.05)
+    assert not enabled(dlg._start_btn)                                         # a changed field: prepare again
+    dlg._prepare_btn.invoke()
+    pump(root)
+    assert library.calls[-1][2]["upgrade_kwargs"] == {'b_bounds': (None, 0.0)} and library.calls[-1][2]["model"] == "edm"
+    dlg._model_var.set("GRM")
+    pump(root, 0.05)
+    assert not enabled(dlg._start_box) and dlg._start_var.get() == "Default"
 
 
 def test_the_dialog_is_shown_once(root, tmp_path, library):
