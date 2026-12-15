@@ -103,10 +103,13 @@ def test_warnings_about_the_estimate_are_shown_and_others_are_not():
     caught = [SimpleNamespace(message="The EDM fit is poor: it fits much worse than the decomposition it was upgraded from "
                                       "(fit quality: poor (relative residual 0.209)). Try another num_components, see fit_quality()."),
               SimpleNamespace(message="Soft-bounded LRF, component 0: the refinement ended at a bound"),
-              SimpleNamespace(message="Component 2 collapsed in the upgrade: its peak height is 0.10 of the source fit's.")]
+              SimpleNamespace(message="Component 2 collapsed in the upgrade: its peak height is 0.10 of the source fit's."),
+              SimpleNamespace(message="Component 2 moved in the upgrade: its peak is at frame 193 instead of 280 (3.3 widths of the "
+                                      "source curve), so it may sit on another peak. Compare the elution plots; another start estimate may be better.")]
     notes = fork_logic.warning_notes(caught)
-    assert len(notes) == 2 and notes[0].startswith("Warning: The EDM fit is poor") and "Try another" not in notes[0]
+    assert len(notes) == 3 and notes[0].startswith("Warning: The EDM fit is poor") and "Try another" not in notes[0]
     assert "collapsed" in notes[1]
+    assert notes[2].endswith("so it may sit on another peak.") and "Compare" not in notes[2]
 
 
 def test_an_edm_start_far_below_the_source_gets_the_hint():

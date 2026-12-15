@@ -86,7 +86,7 @@ def start_note(target_model, start, evidence=None):
     return "Start estimate: default (chosen)."
 
 
-_NOTE = ("The EDM fit|The SDM fit|The GRM fit|The LKM fit|collapsed|stated proportions|unrecognized options")
+_NOTE = ("The EDM fit|The SDM fit|The GRM fit|The LKM fit|collapsed|moved in the upgrade|stated proportions|unrecognized options")
 
 
 def warning_notes(caught):
@@ -97,7 +97,7 @@ def warning_notes(caught):
     for w in caught:
         text = str(w.message)
         if re.search(_NOTE, text):
-            line = "Warning: " + text.split(". Try ")[0].split(" Options")[0]
+            line = "Warning: " + text.split(". Try ")[0].split(" Compare the elution")[0].split(" Options")[0]
             if line not in notes:
                 notes.append(line[:300])
     return notes
