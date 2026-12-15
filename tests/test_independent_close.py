@@ -14,7 +14,12 @@ STUB_DECOMP = SimpleNamespace(ssd=SimpleNamespace(xr=SimpleNamespace(jv=[0])))
 
 @pytest.fixture
 def app():
-    return SimpleNamespace(session_closed=0, close_session=None)
+    ns = SimpleNamespace(session_closed=0)
+
+    def close_session():
+        ns.session_closed += 1
+    ns.close_session = close_session
+    return ns
 
 
 @pytest.fixture(autouse=True)
@@ -115,6 +120,27 @@ def test_a_fork_hangs_from_the_root_and_both_close_alone(root, app, tmp_path, mo
     assert fork._parent is root                          # not a child of the original
     assert fork._independent and original._independent    # the original closes alone from now on
     original._win.destroy()
+
+
+def test_closing_the_last_window_under_a_hidden_root_ends_the_session(root, app, tmp_path, monkeypatch):
+    """Open Existing Analysis hides the launcher: without this the process stayed alive with no window (Ctrl+C needed)."""
+    _ask(monkeypatch, True)
+    dialog = tk.Toplevel(root)
+    dialog.withdraw()
+    view = _view(root, app, tmp_path, "result", parent=dialog)
+    view._close_own()
+    assert not dialog.winfo_exists() and app.session_closed == 1
+
+
+def test_the_session_goes_on_while_another_window_is_left(root, app, tmp_path, monkeypatch):
+    _ask(monkeypatch, True)
+    original = _view(root, app, tmp_path, "original")
+    fork = _view(root, app, tmp_path, "fork")
+    fork._close_own()
+    _pump(root)
+    assert app.session_closed == 0 and original._win.winfo_exists()
+    original._close_own()
+    assert app.session_closed == 1
 
 
 def test_the_withdrawn_open_existing_dialog_goes_with_its_last_result_window(root, app, tmp_path, monkeypatch):

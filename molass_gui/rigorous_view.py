@@ -172,6 +172,21 @@ class RigorousView:
         except Exception:
             pass
         gc.collect()    # on the main thread: see _optimize()
+        self._end_session_if_nothing_is_left()
+
+    def _end_session_if_nothing_is_left(self):
+        """Open Existing Analysis withdraws the launcher (the Tk root) and this window closes alone, so the last one to
+        close would leave a process with no window on screen: ``mainloop()`` never returns and the console needs a
+        Ctrl+C (KeyboardInterrupt inside ``tk.mainloop``). When the root is hidden and no window is left, the session ends."""
+        try:
+            root = self._app_root
+            tk_root = root if isinstance(root, tk.Tk) else self._parent._root()
+            if tk_root.state() == "withdrawn" and not [c for c in tk_root.winfo_children() if isinstance(c, tk.Toplevel)]:
+                end = getattr(self._app_root, "close_session", None)
+                if callable(end):
+                    end()
+        except tk.TclError:
+            pass
 
     @classmethod
     def open_existing(cls, analysis_folder, parent=None, app_root=None, session_tag=None,
