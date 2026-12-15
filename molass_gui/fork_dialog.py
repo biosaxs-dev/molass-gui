@@ -192,10 +192,7 @@ class ForkDialog:
         method = self._method_var.get()
         note = self._note_var.get().strip() or None
         start = self._start_labels.get(self._start_var.get(), fork_logic.START_DEFAULT)
-        extra = {}
-        upgrade_kwargs = fork_logic.upgrade_kwargs(key, start)
-        if upgrade_kwargs:
-            extra['upgrade_kwargs'] = upgrade_kwargs
+        evidence = None
         try:
             import warnings
             with busy.working(self._dlg, self._status_var, "Preparing the new analysis\u2026",
@@ -204,6 +201,11 @@ class ForkDialog:
                 warnings.simplefilter("always")
                 from molass.Rigorous.ForkAnalysis import plan_fork
                 info = ctx.source_info()
+                evidence = fork_logic.fronting_evidence(info)
+                extra = {}
+                upgrade_kwargs = fork_logic.upgrade_kwargs(key, start, evidence)
+                if upgrade_kwargs:
+                    extra['upgrade_kwargs'] = upgrade_kwargs
                 plan = plan_fork(ctx.analysis_folder, folder, model=key, seed='auto',
                                  match_curves=bool(self._match_var.get()), method=method, note=note, info=info,
                                  optimize_kwargs=dict(async_=True, monitor=False), **extra)
@@ -217,7 +219,8 @@ class ForkDialog:
         self._prepared = (plan, score)
         self._set_preview(fork_logic.summary_lines(plan, score, source_fv=getattr(info, 'fv', None),
                                                    source_sv=getattr(info, 'sv', None),
-                                                   notes=fork_logic.warning_notes(caught), start=start))
+                                                   notes=fork_logic.warning_notes(caught), start=start,
+                                                   evidence=evidence))
         self._status_var.set("Ready: Start opens the run in a new window.")
         self._start_btn.state(["!disabled"])
 

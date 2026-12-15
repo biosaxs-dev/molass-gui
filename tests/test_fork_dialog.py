@@ -80,6 +80,25 @@ def test_the_start_estimate_can_be_chosen_for_edm_only():
     assert fork_logic.upgrade_kwargs("grm", fork_logic.START_NO_TAILING) == {}
 
 
+def test_the_automatic_start_is_decided_per_component_by_the_evidence():
+    assert fork_logic.upgrade_kwargs("edm", fork_logic.START_AUTO, [True, False]) == {'b_bounds': [(None, 0.0), (None, None)]}
+    assert fork_logic.upgrade_kwargs("edm", fork_logic.START_AUTO, [False, False]) == {}
+    assert fork_logic.upgrade_kwargs("edm", fork_logic.START_AUTO, None) == {}
+    assert fork_logic.upgrade_kwargs("sdm", fork_logic.START_AUTO, [True, True]) == {}
+    assert fork_logic.effective_start(fork_logic.START_AUTO, [False, True]) == fork_logic.START_NO_TAILING
+    assert fork_logic.effective_start(fork_logic.START_AUTO, None) == fork_logic.START_DEFAULT
+    assert "component 1, 2" in fork_logic.start_note("edm", fork_logic.START_AUTO, [True, True])
+    assert fork_logic.start_note("grm", fork_logic.START_AUTO, [True]) is None
+
+
+def test_the_evidence_is_the_shape_of_the_egh_curves_of_the_source():
+    egh = lambda tau: SimpleNamespace(model="egh", get_params=lambda: (1.0, 100.0, 20.0, tau))
+    info = SimpleNamespace(result=SimpleNamespace(xr_ccurves=[egh(-7.9), egh(0.0), egh(-15.0)]))
+    assert fork_logic.fronting_evidence(info) == [True, False, True]
+    edm = SimpleNamespace(result=SimpleNamespace(xr_ccurves=[SimpleNamespace(model="edm")]))
+    assert fork_logic.fronting_evidence(edm) is None and fork_logic.fronting_evidence(SimpleNamespace()) is None
+
+
 def test_warnings_about_the_estimate_are_shown_and_others_are_not():
     caught = [SimpleNamespace(message="The EDM fit is poor: it fits much worse than the decomposition it was upgraded from "
                                       "(fit quality: poor (relative residual 0.209)). Try another num_components, see fit_quality()."),
@@ -137,7 +156,7 @@ class FakeLibrary:
 
     def plan_fork(self, source_folder, new_folder, **kwargs):
         self.calls.append((source_folder, new_folder, kwargs))
-        plan = _plan(new_folder=new_folder, info=SimpleNamespace(fv=-1.54, sv=81.95))
+        plan = _plan(new_folder=new_folder, info=SimpleNamespace(fv=-1.54, sv=81.95), model=kwargs["model"])
         plan.recipe = {"method": kwargs["method"].lower()}
         plan.score = lambda: SimpleNamespace(sv=73.75, fv=-1.2598)
         return plan
@@ -241,7 +260,26 @@ def test_the_start_estimate_goes_to_the_plan_for_edm_and_is_reset_for_other_mode
     assert library.calls[-1][2]["upgrade_kwargs"] == {'b_bounds': (None, 0.0)} and library.calls[-1][2]["model"] == "edm"
     dlg._model_var.set("GRM")
     pump(root, 0.05)
-    assert not enabled(dlg._start_box) and dlg._start_var.get() == "Default"
+    assert not enabled(dlg._start_box) and dlg._start_var.get() == fork_logic.START_CHOICES[0][1]    # Automatic
+
+
+def test_automatic_start_follows_the_fronting_of_the_source(root, tmp_path, library, monkeypatch):
+    monkeypatch.setattr(fork_logic, "fronting_evidence", lambda info: [False, True])
+    dlg = _dialog(root, tmp_path, [])
+    assert dlg._start_var.get().startswith("Automatic")                       # preselected
+    dlg._model_var.set("EDM")
+    pump(root, 0.05)
+    dlg._prepare_btn.invoke()
+    pump(root)
+    assert library.calls[-1][2]["upgrade_kwargs"] == {'b_bounds': [(None, None), (None, 0.0)]}
+    assert "no tailing (b \u2264 0) for component 2: the source shows fronting there" in dlg._preview_var.get()
+    monkeypatch.setattr(fork_logic, "fronting_evidence", lambda info: [False, False])
+    dlg._start_var.set("Default")
+    dlg._start_var.set(fork_logic.START_CHOICES[0][1])
+    pump(root, 0.05)
+    dlg._prepare_btn.invoke()
+    pump(root)
+    assert "upgrade_kwargs" not in library.calls[-1][2] and "the source shows no fronting" in dlg._preview_var.get()
 
 
 def test_the_dialog_is_shown_once(root, tmp_path, library):

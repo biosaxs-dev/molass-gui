@@ -24,9 +24,11 @@ def model_choices(source_model):
 # the quick shared-column fit can put component 2 on the main peak when b is free (b trades off against a and c_inj),
 # and "no tailing" keeps b <= 0 in that estimate only (the run itself has its own bounds), which started the OAGI
 # analysis at SV 86.8 instead of 62.3.
+START_AUTO = 'auto'
 START_DEFAULT = 'default'
 START_NO_TAILING = 'notailing'
-START_CHOICES = ((START_DEFAULT, "Default"), (START_NO_TAILING, "No tailing in the start (b \u2264 0)"))
+START_CHOICES = ((START_AUTO, "Automatic (follows the fronting of the source)"), (START_DEFAULT, "Default"),
+                 (START_NO_TAILING, "No tailing in the start (b \u2264 0)"))
 
 
 def start_options_available(target_model):
@@ -34,11 +36,54 @@ def start_options_available(target_model):
     return str(target_model).lower() == 'edm'
 
 
-def upgrade_kwargs(target_model, start):
-    """The ``upgrade_kwargs`` of ``plan_fork`` for the start estimate chosen (empty for the default)."""
-    if start == START_NO_TAILING and start_options_available(target_model):
+def fronting_evidence(info):
+    """One bool per component: the EGH fit of the source shows fronting there (tau / sigma below the policy's
+    threshold, molass.Rigorous.FrontingPolicy), or ``None`` when the source is not an EGH result or cannot tell.
+    The evidence is the shape of the fitted curves, not what the recipe allows."""
+    try:
+        from molass.Rigorous.FrontingPolicy import detect_fronting
+        result = getattr(info, 'result', None)
+        if result is None or result.xr_ccurves[0].model != 'egh':
+            return None
+        return [bool(v) for v in detect_fronting(result)]
+    except Exception:
+        return None
+
+
+def effective_start(start, evidence=None):
+    """What a choice of the start estimate comes to: ``START_NO_TAILING`` or ``START_DEFAULT`` (Automatic is
+    "no tailing" where the source shows fronting, else the default)."""
+    if start == START_NO_TAILING or (start == START_AUTO and evidence and any(evidence)):
+        return START_NO_TAILING
+    return START_DEFAULT
+
+
+def upgrade_kwargs(target_model, start, evidence=None):
+    """The ``upgrade_kwargs`` of ``plan_fork`` for the start estimate chosen (empty for the default).
+
+    "No tailing" is ``b <= 0`` in the estimate (the sign only: b = 0 stays possible, and the run has its own bounds).
+    Automatic applies it to the components in which the source shows fronting and leaves the others as they are."""
+    if not start_options_available(target_model):
+        return {}
+    if start == START_NO_TAILING:
         return {'b_bounds': (None, 0.0)}          # one (lo, hi) for every component
+    if start == START_AUTO and evidence and any(evidence):
+        return {'b_bounds': [(None, 0.0) if flag else (None, None) for flag in evidence]}
     return {}
+
+
+def start_note(target_model, start, evidence=None):
+    """One line for the preview that says which start estimate is used and why, or ``None`` when it does not apply."""
+    if not start_options_available(target_model):
+        return None
+    if start == START_NO_TAILING:
+        return "Start estimate: no tailing (b \u2264 0) for all components (chosen)."
+    if start == START_AUTO:
+        if evidence and any(evidence):
+            which = ", ".join(str(k + 1) for k, flag in enumerate(evidence) if flag)
+            return f"Start estimate: no tailing (b \u2264 0) for component {which}: the source shows fronting there."
+        return "Start estimate: default (the source shows no fronting)."
+    return "Start estimate: default (chosen)."
 
 
 _NOTE = ("The EDM fit|The SDM fit|The GRM fit|The LKM fit|collapsed|stated proportions|unrecognized options")
@@ -105,7 +150,7 @@ def check_fields(source_model, target_model, match_curves, new_folder, source_fo
     return check_new_folder(new_folder, source_folder)
 
 
-def summary_lines(plan, score, source_fv=None, source_sv=None, notes=(), start=START_DEFAULT):
+def summary_lines(plan, score, source_fv=None, source_sv=None, notes=(), start=START_DEFAULT, evidence=None):
     """Text for the preview: what job 000 of the new analysis starts from, the library's warnings about the estimate
     (``notes``) and, for an EDM start far below the best of the source, the hint to try "no tailing"."""
     lines = []
@@ -122,8 +167,11 @@ def summary_lines(plan, score, source_fv=None, source_sv=None, notes=(), start=S
     if source_sv is not None and source_fv is not None:
         lines.append("Best of this analysis: SV %.2f (fv %.4f)" % (source_sv, source_fv))
     lines.append(f"Method {plan.recipe.get('method', 'bh').upper()}, folder {plan.new_folder}")
+    note = start_note(plan.model, start, evidence)
+    if note:
+        lines.append(note)
     lines.extend(notes)
-    if (start == START_DEFAULT and start_options_available(plan.model) and source_sv is not None
+    if (effective_start(start, evidence) == START_DEFAULT and start_options_available(plan.model) and source_sv is not None
             and score.sv < source_sv - 10):
         lines.append("The start is far below the best of this analysis: try \"No tailing in the start\" and Prepare again.")
     return lines
