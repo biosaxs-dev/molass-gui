@@ -7,6 +7,21 @@ pipeline; what a menu or button does is a `molass` call, listed in `CONTEXT.md`.
 
 Headings: **Changed (behavior)**, **Added**, **Requires**.
 
+## 0.8.1 (2026-12-16)
+
+Headline: a **Fronting** choice in the Quick View (Auto / Allow all / Forbid) instead of an environment variable, a start-estimate choice in the fork dialog, and the end of a session when its last window closes.
+
+### Changed (behavior)
+- **Closing the last independent window under a hidden launcher ends the session** (#33): the Open Existing Analysis result window closed alone but left the hidden launcher root, so `mainloop` kept running and the console needed Ctrl+C.
+- **Resume uses a new optimizer seed for every job of the folder** (biosaxs-dev/molass-library#460).
+
+### Added
+- **A Fronting choice in the Quick View** (#34): `Fronting: Auto | Allow all | Forbid` with a note of what Auto reads from the quick EGH fit (OAGI_INTERPARTICLE: the quick fit shows component 1 fronting and not component 2, which the rigorous fit then pins; "Allow all" lets it front: SV 88.7 against 86.7 in the EDM run, molass-researcher experiment 90). It sets the flags of the decomposition (the upgrade, the recipe, the rigorous bounds, the header), is kept when the data are decomposed again, is hidden for SDM / LKM / GRM, and is stated in the exported notebook. The default is what molass decides (`MOLASS_FRONTING` or Auto).
+- **A start-estimate choice in the fork dialog for an EDM fork** ("Automatic (follows the fronting of the source)", Default, no tailing `b <= 0`), the library's warnings about the estimate and the displacement note (biosaxs-dev/molass-library#471) in the Prepare preview, and a hint when the start is far below the source.
+
+### Requires
+- `molass>=1.4.2`, `molass_legacy>=1.7.5`.
+
 ## 0.8.0 (2026-12-03)
 
 Headline: **Recommend ranks…** in the Quick View, and a **Copy error report** that carries the traceback, the warnings raised just before the error and the versions.
