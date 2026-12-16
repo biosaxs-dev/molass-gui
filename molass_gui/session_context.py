@@ -102,6 +102,7 @@ class SessionContext:
         self.num_jobs = None  # successive reseeded jobs (molass-researcher experiment 36)
         self.xr_ranks = None  # set via QuickView's Ranks entry (Decomposition.update_xr_ranks)
         self.rank2_method = None  # --develop: 'bounded' when chosen in the Quick View (Decomposition.set_rank2_method); None = the library default (soft-bounded)
+        self.fronting_mode = None  # 'auto' | 'allow' | 'forbid' when chosen in the Quick View (molass-library#350); None = the library default; kept when the data are decomposed again
 
     def forget_decomposition(self):
         """The Quick Optimization View was left for the Naive View: what the decomposition and the views after

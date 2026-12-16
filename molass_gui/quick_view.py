@@ -3,7 +3,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk
 
-from molass_gui import busy, feature_flags, notices, rank2_info, rank2_report_dialog
+from molass_gui import busy, feature_flags, fronting_choice, notices, rank2_info, rank2_report_dialog
 from molass_gui.dpi import px
 from molass_gui.model_names import model_display_name
 from molass_gui.plot_embed import embed_plot, export_component_data
@@ -133,6 +133,21 @@ class QuickView:
         ttk.Label(hdr, textvariable=self._rg_var, foreground="gray").pack(
             side=tk.LEFT, padx=8)
 
+        # Fronting: which components may have a fronting peak in the rigorous stage (molass-library#350). The library decides by default
+        # ('Auto', from the quick EGH fit, which can miss a fronting peak); here the choice is visible and can be changed.
+        self._front_available = fronting_choice.available(self._decomp)
+        self._fronting_var = tk.StringVar(value=fronting_choice.label_of_mode(fronting_choice.initial_mode(self._ctx)))
+        self._fronting_note_var = tk.StringVar(value="")
+        self._front_row = ttk.Frame(win, padding=(8, 1))
+        ttk.Label(self._front_row, text="Fronting:").pack(side=tk.LEFT)
+        self._fronting_cb = ttk.Combobox(self._front_row, textvariable=self._fronting_var, values=fronting_choice.LABELS,
+                                         state='readonly', width=10)
+        self._fronting_cb.pack(side=tk.LEFT, padx=4)
+        ttk.Label(self._front_row, textvariable=self._fronting_note_var, foreground="gray").pack(side=tk.LEFT, padx=8)
+        self._fronting_cb.bind('<<ComboboxSelected>>', self._on_fronting_change)
+        if self._front_available and getattr(self._ctx, 'fronting_mode', None):
+            fronting_choice.apply_mode(self._decomp, self._ctx.fronting_mode)      # the choice made before going back to the Naive View
+
         def _on_model_change(*_):
             label = self._model_var.get()
             is_ln = label == 'EGH \u2192 SDM (lognormal)'
@@ -145,7 +160,9 @@ class QuickView:
                 self._action_btn.configure(text='Skip', command=self._skip)
             else:
                 self._action_btn.configure(text='Upgrade', command=self._upgrade)
+            self._update_fronting_row()
         self._model_var.trace_add('write', _on_model_change)
+        self._update_fronting_row()
 
         self._notice_bar = notices.NoticeBar(win, self._notices)
 
@@ -191,6 +208,21 @@ class QuickView:
                                   self._rg_var, self._on_rgcurve_ready)
         else:
             start_rgcurve_worker(win, self._decomp, self._rg_var, self._on_rgcurve_ready)
+
+    def _update_fronting_row(self):
+        _, key, _ = next(m for m in _MODEL_OPTIONS if m[0] == self._model_var.get())
+        if self._front_available and key in ('egh', 'edm'):      # SDM, LKM and GRM cannot front
+            mode = fronting_choice.mode_of_label(self._fronting_var.get())
+            self._fronting_note_var.set(fronting_choice.note(self._decomp, mode))
+            self._front_row.pack(fill=tk.X, after=self._hdr)
+        else:
+            self._front_row.pack_forget()
+
+    def _on_fronting_change(self, *_):
+        mode = fronting_choice.mode_of_label(self._fronting_var.get())
+        fronting_choice.apply_mode(self._decomp, mode)
+        self._ctx.fronting_mode = mode
+        self._update_fronting_row()
 
     def _on_ranks_text_change(self, *_):
         if self._ranks_var.get().strip():

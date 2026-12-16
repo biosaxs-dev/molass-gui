@@ -15,6 +15,7 @@ from tkinter import filedialog, messagebox
 
 import nbformat as nbf
 
+from molass_gui import fronting_choice
 from molass_gui.diagnostics import environment_source
 
 def _md(source):
@@ -25,11 +26,11 @@ def _code(source):
     return nbf.v4.new_code_cell(source)
 
 
-def _upgrade_call(model_info, target_var):
+def _upgrade_call(model_info, target_var, fronting_kwarg=""):
     model_key = model_info['model']
     pore_dist = model_info.get('pore_dist')
     ln_pore_sigma = model_info.get('ln_pore_sigma')
-    kwargs = ""
+    kwargs = f", {fronting_kwarg}" if fronting_kwarg and model_key == 'edm' else ""
     if pore_dist is not None:
         kwargs += f", pore_dist={pore_dist!r}"
     if ln_pore_sigma is not None:
@@ -166,7 +167,7 @@ def build_notebook(ctx):
     active_var = "decomp"
     if ctx.model_info is not None and ctx.model_info['model'] != 'egh':
         active_var = f"decomp_{ctx.model_info['model']}"
-        cells.append(_code(_upgrade_call(ctx.model_info, active_var)
+        cells.append(_code(_upgrade_call(ctx.model_info, active_var, fronting_choice.export_kwarg(ctx))
                           + f"\n{active_var}.plot_components(rgcurve=rgcurve)"))
 
     if ctx.num_components is not None:
@@ -225,6 +226,8 @@ def build_notebook(ctx):
                 f"    num_jobs={num_jobs},",
                 "    async_=False,",
             ]
+            if fronting_choice.export_kwarg(ctx):
+                lines.append(f"    {fronting_choice.export_kwarg(ctx)},")
             if constraints_kwarg is not None:
                 lines.append("    constraints=[],  # equal-split fallback proportions -- not user-vouched-for")
             lines.append(")")
@@ -235,6 +238,8 @@ def build_notebook(ctx):
                 f"    method={ctx.method.upper()!r},",
                 "    analysis_folder=analysis_folder,",
             ]
+            if fronting_choice.export_kwarg(ctx):
+                lines.append(f"    {fronting_choice.export_kwarg(ctx)},")
             if constraints_kwarg is not None:
                 lines.append("    constraints=[],  # equal-split fallback proportions -- not user-vouched-for")
             lines.append(")")
