@@ -74,6 +74,15 @@ def initial_mode(ctx):
     return env if env in _MODES else DEFAULT_MODE
 
 
+def quick_fit_can_refine_tau():
+    """Whether the installed molass knows ``quick_decomposition(refine_tau=...)`` (molass-library#486)."""
+    try:
+        from molass.LowRank.QuickOptions import KNOWN_KWARGS
+        return "refine_tau" in KNOWN_KWARGS
+    except Exception:
+        return False
+
+
 def available(decomp):
     """Whether the decomposition has a fronting policy (an EGH / EDM decomposition of a molass that knows it)."""
     try:

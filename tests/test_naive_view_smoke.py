@@ -116,6 +116,21 @@ def test_confirmed_peaks_are_the_default_when_the_mapping_rules_the_others_out(r
     assert corrected.calls == [{"num_components": 3, "xr_peakpositions": [40, 84, 117]}]
 
 
+def test_allow_all_reaches_the_quick_fit_of_the_plain_default(root, monkeypatch):
+    # molass-library#486: the default quick EGH fit can leave a fronting component with a tail; Allow all asks for the refinement
+    monkeypatch.delenv("MOLASS_FRONTING", raising=False)
+    corrected = FakeCorrected(AUTO, confirmed=[84])
+    view = open_view(root, corrected)
+    view._decompose()
+    run_loop(root, lambda: corrected.calls and "stop here" in view._status_var.get())
+    assert corrected.calls[0].get("refine_tau") is True
+    corrected.calls.clear()
+    view._ctx.fronting_mode = "auto"
+    view._decompose()
+    run_loop(root, lambda: corrected.calls and "stop here" in view._status_var.get())
+    assert "refine_tau" not in corrected.calls[0]
+
+
 def test_the_default_peaks_give_way_to_components_and_to_clear(root):
     view = open_view(root, FakeCorrected(SEVEN, confirmed=[40, 84, 117], confirmed_opts=THREE))
     view._nc_var.set(4)                      # the user wants something else: the default positions must not override it

@@ -416,8 +416,13 @@ class NaiveView:
             try:
                 # Reuse the detection kicked off by show() -- same corrected data and
                 # recommendation, computed once per session instead of on every click.
+                kwargs = choice.quick_kwargs()
+                from molass_gui import fronting_choice
+                if (fronting_choice.initial_mode(self._ctx) == "allow" and fronting_choice.quick_fit_can_refine_tau()
+                        and "proportions" not in kwargs and "xr_peakpositions" not in kwargs):      # the default fit is the one that can under-front
+                    kwargs["refine_tau"] = True       # Allow all reaches the quick EGH fit too (molass-library#486)
                 with notices.capture() as caught:
-                    decomp = self._corrected.quick_decomposition(**choice.quick_kwargs())
+                    decomp = self._corrected.quick_decomposition(**kwargs)
                 # what the library said, and whether the count is what was asked for (molass-gui#19)
                 found = notices.build_notices(nc, decomp.get_num_components(), self._plot_warnings + caught)
             except Exception as exc:
