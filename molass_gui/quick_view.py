@@ -136,8 +136,8 @@ class QuickView:
         # Fronting: which components may have a fronting peak in the rigorous stage (molass-library#350). The library decides by default
         # ('Auto', from the quick EGH fit, which can miss a fronting peak); here the choice is visible and can be changed.
         self._front_available = fronting_choice.available(self._decomp)
-        if getattr(self._ctx, 'fronting_mode', None) is None and fronting_choice.saved_mode():
-            self._ctx.fronting_mode = fronting_choice.saved_mode()       # "Always": the choice kept for every new session
+        if getattr(self._ctx, 'fronting_mode', None) is None and self._front_available:
+            self._ctx.fronting_mode = fronting_choice.initial_mode(self._ctx)   # saved ("Always"), MOLASS_FRONTING, else Allow all
         self._fronting_var = tk.StringVar(value=fronting_choice.label_of_mode(fronting_choice.initial_mode(self._ctx)))
         self._fronting_note_var = tk.StringVar(value="")
         self._front_row = ttk.Frame(win, padding=(8, 1))

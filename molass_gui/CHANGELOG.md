@@ -9,8 +9,11 @@ Headings: **Changed (behavior)**, **Added**, **Requires**.
 
 ## Unreleased
 
+### Changed (behavior)
+- **The Quick View starts with Fronting: Allow all** (it was Auto): a component that the quick EGH fit shows as not fronting is no longer pinned at `tau >= 0` / `b >= 0` for the upgrade and the rigorous stage unless you choose Auto or Forbid (OAGI_INTERPARTICLE: Auto pinned component 2, whose rigorous fit then fronts; molass-researcher experiments 79, 88, 90). The initial quick EGH fit itself was never restricted. The order of the start is: the choice made in this session, the kept choice (the "Always" box), `MOLASS_FRONTING` if set, else Allow all. The choice is stated in the exported notebook (`fronting='allow'`).
+
 ### Added
-- **"Always" next to the Fronting choice of the Quick View**: with the box checked, the mode shown (for example `Allow all`) is kept in `~/.molass-gui/fronting_mode.json` and is the choice of every new session, so that it does not have to be set again, and cannot be forgotten, for every analysis (the header of the rigorous view then says `Fronting allowed: all`; the exported notebook states `fronting='allow'`). While the box is on, changing the choice changes the kept one; unchecking it removes the file. The order is: the choice made in this session, the kept choice, the library default (`MOLASS_FRONTING` or Auto). The environment variable still works and needs no GUI.
+- **"Always" next to the Fronting choice of the Quick View**: with the box checked, the mode shown is kept in `~/.molass-gui/fronting_mode.json` and is the choice of every new session (for example to keep Auto or Forbid). While the box is on, changing the choice changes the kept one; unchecking it removes the file.
 
 ## 0.8.1 (2026-12-16)
 

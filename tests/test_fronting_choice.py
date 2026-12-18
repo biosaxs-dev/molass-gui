@@ -50,11 +50,13 @@ def root():
     r.destroy()
 
 
-def test_the_default_is_what_the_library_says_unless_a_choice_was_made(monkeypatch):
+def test_the_default_is_allow_all_unless_a_choice_was_made(monkeypatch):
     monkeypatch.delenv("MOLASS_FRONTING", raising=False)
     ctx = SessionContext("folder")
+    assert fronting_choice.initial_mode(ctx) == "allow"
+    monkeypatch.setenv("MOLASS_FRONTING", "auto")                      # the environment variable still overrides the GUI default
     assert fronting_choice.initial_mode(ctx) == "auto"
-    monkeypatch.setenv("MOLASS_FRONTING", "allow")
+    monkeypatch.setenv("MOLASS_FRONTING", "nonsense")
     assert fronting_choice.initial_mode(ctx) == "allow"
     ctx.fronting_mode = "forbid"
     assert fronting_choice.initial_mode(ctx) == "forbid"
@@ -75,7 +77,12 @@ def test_the_quick_view_offers_the_choice_and_applies_it(root, monkeypatch):
     view = quick_view.QuickView(d, None, 2, ctx, parent=root, app_root=APP_ROOT, rgcurve="rg")
     view.show()
     assert view._front_row.winfo_manager() == "pack"                  # an EGH decomposition: the row is there
-    assert view._fronting_var.get() == "Auto" and d.fronting_flags is None      # nothing is forced before the user chooses
+    assert view._fronting_var.get() == "Allow all" and d.fronting_flags == [True, True]      # the GUI starts with all allowed
+    assert ctx.fronting_mode == "allow"
+    view._fronting_var.set("Auto")
+    view._on_fronting_change()
+    assert d.fronting_flags == [True, False] and ctx.fronting_mode == "auto"
+    assert "component 1" in view._fronting_note_var.get()
     view._fronting_var.set("Allow all")
     view._on_fronting_change()
     assert d.fronting_flags == [True, True] and ctx.fronting_mode == "allow"
@@ -101,13 +108,13 @@ def test_a_choice_made_before_is_applied_to_the_next_decomposition(root, monkeyp
 def test_a_saved_choice_is_the_default_of_every_new_session(monkeypatch):
     monkeypatch.delenv("MOLASS_FRONTING", raising=False)
     ctx = SessionContext("folder")
-    assert fronting_choice.saved_mode() is None and fronting_choice.initial_mode(ctx) == "auto"
-    fronting_choice.save_mode("allow")
-    assert fronting_choice.saved_mode() == "allow" and fronting_choice.initial_mode(ctx) == "allow"
+    assert fronting_choice.saved_mode() is None and fronting_choice.initial_mode(ctx) == "allow"
+    fronting_choice.save_mode("auto")
+    assert fronting_choice.saved_mode() == "auto" and fronting_choice.initial_mode(ctx) == "auto"
     ctx.fronting_mode = "forbid"                                      # the choice of this session comes first
     assert fronting_choice.initial_mode(ctx) == "forbid"
     fronting_choice.save_mode("nonsense")                              # ignored
-    assert fronting_choice.saved_mode() == "allow"
+    assert fronting_choice.saved_mode() == "auto"
     fronting_choice.clear_saved_mode()
     assert fronting_choice.saved_mode() is None
     fronting_choice._state_file().parent.mkdir(parents=True, exist_ok=True)
@@ -117,14 +124,14 @@ def test_a_saved_choice_is_the_default_of_every_new_session(monkeypatch):
 
 def test_the_quick_view_applies_the_saved_choice_without_a_click(root, monkeypatch):
     monkeypatch.delenv("MOLASS_FRONTING", raising=False)
-    fronting_choice.save_mode("allow")
+    fronting_choice.save_mode("forbid")
     ctx = SessionContext("folder")
     d = FakeDecomp()
     view = quick_view.QuickView(d, None, 2, ctx, parent=root, app_root=APP_ROOT, rgcurve="rg")
     view.show()
-    assert view._fronting_var.get() == "Allow all" and d.fronting_flags == [True, True] and ctx.fronting_mode == "allow"
+    assert view._fronting_var.get() == "Forbid" and d.fronting_flags == [False, False] and ctx.fronting_mode == "forbid"
     assert view._always_var.get() is True
-    assert fronting_choice.export_kwarg(ctx) == "fronting='allow'"      # the exported notebook says so
+    assert fronting_choice.export_kwarg(ctx) == "fronting='forbid'"      # the exported notebook says so
     view._win.destroy()
 
 

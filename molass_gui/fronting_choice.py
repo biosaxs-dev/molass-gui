@@ -8,9 +8,10 @@ environment variable. The choice is a mode (``'auto'``, ``'allow'``, ``'forbid'`
 
 The choice can be made permanent ("Always" in the Quick View): the mode is then kept in ``~/.molass-gui/fronting_mode.json`` and is
 the choice of every new session, so that 'Allow all' does not have to be set again (and cannot be forgotten) for every analysis.
-The order is: the choice made in this session, the saved choice, the library default (``MOLASS_FRONTING`` or ``'auto'``).
+The order is: the choice made in this session, the saved choice, ``MOLASS_FRONTING`` if set, else 'Allow all' (the GUI's own default).
 """
 import json
+import os
 from pathlib import Path
 
 CHOICES = (("auto", "Auto"), ("allow", "Allow all"), ("forbid", "Forbid"))
@@ -58,19 +59,19 @@ def label_of_mode(mode):
     return next((text for m, text in CHOICES if m == mode), "Auto")
 
 
+DEFAULT_MODE = "allow"      # the GUI starts with every component allowed to front: a component pinned by a quick fit that cannot see its fronting misleads from the start
+
+
 def initial_mode(ctx):
-    """The choice already made in this session, else the saved choice, else the library's default mode (``MOLASS_FRONTING`` or ``'auto'``)."""
+    """The choice already made in this session, else the saved choice, else ``MOLASS_FRONTING`` if it is set, else ``DEFAULT_MODE`` ('allow')."""
     mode = getattr(ctx, "fronting_mode", None)
     if mode in _MODES:
         return mode
     mode = saved_mode()
     if mode:
         return mode
-    try:
-        from molass.Rigorous.FrontingPolicy import default_mode
-        return default_mode()
-    except Exception:
-        return "auto"
+    env = os.environ.get("MOLASS_FRONTING", "").strip().lower()
+    return env if env in _MODES else DEFAULT_MODE
 
 
 def available(decomp):
