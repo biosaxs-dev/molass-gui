@@ -136,6 +136,8 @@ class QuickView:
         # Fronting: which components may have a fronting peak in the rigorous stage (molass-library#350). The library decides by default
         # ('Auto', from the quick EGH fit, which can miss a fronting peak); here the choice is visible and can be changed.
         self._front_available = fronting_choice.available(self._decomp)
+        if getattr(self._ctx, 'fronting_mode', None) is None and fronting_choice.saved_mode():
+            self._ctx.fronting_mode = fronting_choice.saved_mode()       # "Always": the choice kept for every new session
         self._fronting_var = tk.StringVar(value=fronting_choice.label_of_mode(fronting_choice.initial_mode(self._ctx)))
         self._fronting_note_var = tk.StringVar(value="")
         self._front_row = ttk.Frame(win, padding=(8, 1))
@@ -143,6 +145,9 @@ class QuickView:
         self._fronting_cb = ttk.Combobox(self._front_row, textvariable=self._fronting_var, values=fronting_choice.LABELS,
                                          state='readonly', width=10)
         self._fronting_cb.pack(side=tk.LEFT, padx=4)
+        self._always_var = tk.BooleanVar(value=fronting_choice.saved_mode() is not None)
+        ttk.Checkbutton(self._front_row, text="Always (every new session)", variable=self._always_var,
+                        command=self._on_always_change).pack(side=tk.LEFT, padx=4)
         ttk.Label(self._front_row, textvariable=self._fronting_note_var, foreground="gray").pack(side=tk.LEFT, padx=8)
         self._fronting_cb.bind('<<ComboboxSelected>>', self._on_fronting_change)
         if self._front_available and getattr(self._ctx, 'fronting_mode', None):
@@ -222,7 +227,15 @@ class QuickView:
         mode = fronting_choice.mode_of_label(self._fronting_var.get())
         fronting_choice.apply_mode(self._decomp, mode)
         self._ctx.fronting_mode = mode
+        if self._always_var.get():
+            fronting_choice.save_mode(mode)
         self._update_fronting_row()
+
+    def _on_always_change(self):
+        if self._always_var.get():
+            fronting_choice.save_mode(fronting_choice.mode_of_label(self._fronting_var.get()))
+        else:
+            fronting_choice.clear_saved_mode()
 
     def _on_ranks_text_change(self, *_):
         if self._ranks_var.get().strip():

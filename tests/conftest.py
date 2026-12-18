@@ -40,3 +40,10 @@ def root():
     r.withdraw()
     yield r
     r.destroy()
+
+
+@pytest.fixture(autouse=True)
+def _isolated_gui_state(tmp_path, monkeypatch):
+    """The saved fronting choice lives in the user's home (~/.molass-gui): a test must not read or write the real one."""
+    from molass_gui import fronting_choice
+    monkeypatch.setattr(fronting_choice, "_STATE_DIR", tmp_path / "gui-state")

@@ -98,6 +98,58 @@ def test_a_choice_made_before_is_applied_to_the_next_decomposition(root, monkeyp
     view._win.destroy()
 
 
+def test_a_saved_choice_is_the_default_of_every_new_session(monkeypatch):
+    monkeypatch.delenv("MOLASS_FRONTING", raising=False)
+    ctx = SessionContext("folder")
+    assert fronting_choice.saved_mode() is None and fronting_choice.initial_mode(ctx) == "auto"
+    fronting_choice.save_mode("allow")
+    assert fronting_choice.saved_mode() == "allow" and fronting_choice.initial_mode(ctx) == "allow"
+    ctx.fronting_mode = "forbid"                                      # the choice of this session comes first
+    assert fronting_choice.initial_mode(ctx) == "forbid"
+    fronting_choice.save_mode("nonsense")                              # ignored
+    assert fronting_choice.saved_mode() == "allow"
+    fronting_choice.clear_saved_mode()
+    assert fronting_choice.saved_mode() is None
+    fronting_choice._state_file().parent.mkdir(parents=True, exist_ok=True)
+    fronting_choice._state_file().write_text("not json", encoding="utf-8")
+    assert fronting_choice.saved_mode() is None                        # an unreadable file is no choice
+
+
+def test_the_quick_view_applies_the_saved_choice_without_a_click(root, monkeypatch):
+    monkeypatch.delenv("MOLASS_FRONTING", raising=False)
+    fronting_choice.save_mode("allow")
+    ctx = SessionContext("folder")
+    d = FakeDecomp()
+    view = quick_view.QuickView(d, None, 2, ctx, parent=root, app_root=APP_ROOT, rgcurve="rg")
+    view.show()
+    assert view._fronting_var.get() == "Allow all" and d.fronting_flags == [True, True] and ctx.fronting_mode == "allow"
+    assert view._always_var.get() is True
+    assert fronting_choice.export_kwarg(ctx) == "fronting='allow'"      # the exported notebook says so
+    view._win.destroy()
+
+
+def test_the_always_box_keeps_and_follows_the_choice(root, monkeypatch):
+    monkeypatch.delenv("MOLASS_FRONTING", raising=False)
+    ctx = SessionContext("folder")
+    d = FakeDecomp()
+    view = quick_view.QuickView(d, None, 2, ctx, parent=root, app_root=APP_ROOT, rgcurve="rg")
+    view.show()
+    assert view._always_var.get() is False
+    view._fronting_var.set("Allow all")
+    view._on_fronting_change()
+    assert fronting_choice.saved_mode() is None                         # a choice alone is for this session
+    view._always_var.set(True)
+    view._on_always_change()
+    assert fronting_choice.saved_mode() == "allow"
+    view._fronting_var.set("Forbid")                                    # while "Always" is on, the kept choice follows
+    view._on_fronting_change()
+    assert fronting_choice.saved_mode() == "forbid"
+    view._always_var.set(False)
+    view._on_always_change()
+    assert fronting_choice.saved_mode() is None
+    view._win.destroy()
+
+
 def test_the_row_is_absent_when_the_decomposition_has_no_policy(root):
     view = quick_view.QuickView(SimpleNamespace(ssd=SimpleNamespace(xr=SimpleNamespace(jv=range(10))), plot_components=lambda **k: SimpleNamespace(fig=Figure()),
                                                 get_num_components=lambda: 2), None, 2, SessionContext("folder"), parent=root, app_root=APP_ROOT, rgcurve="rg")

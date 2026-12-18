@@ -5,10 +5,49 @@ variable ``MOLASS_FRONTING`` says). That evidence can miss a fronting peak (OAGI
 about -0.7 in the rigorous one, molass-researcher experiments 79, 88), so the choice is shown and can be changed here instead of through an
 environment variable. The choice is a mode (``'auto'``, ``'allow'``, ``'forbid'``), resolved to one bool per component on the decomposition
 (``fronting_flags``), from which the upgrade, the recipe (``fronting``), the rigorous bounds and the header read it.
+
+The choice can be made permanent ("Always" in the Quick View): the mode is then kept in ``~/.molass-gui/fronting_mode.json`` and is
+the choice of every new session, so that 'Allow all' does not have to be set again (and cannot be forgotten) for every analysis.
+The order is: the choice made in this session, the saved choice, the library default (``MOLASS_FRONTING`` or ``'auto'``).
 """
+import json
+from pathlib import Path
 
 CHOICES = (("auto", "Auto"), ("allow", "Allow all"), ("forbid", "Forbid"))
 LABELS = [label for _mode, label in CHOICES]
+_MODES = tuple(mode for mode, _label in CHOICES)
+_STATE_DIR = Path.home() / ".molass-gui"
+
+
+def _state_file():
+    return _STATE_DIR / "fronting_mode.json"
+
+
+def saved_mode():
+    """The mode kept for every new session, or ``None`` when there is none (or the file cannot be read)."""
+    try:
+        mode = json.loads(_state_file().read_text(encoding="utf-8")).get("mode")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return mode if mode in _MODES else None
+
+
+def save_mode(mode):
+    """Keep ``mode`` for every new session; a failure to write is not an error of the analysis."""
+    if mode not in _MODES:
+        return
+    try:
+        _STATE_DIR.mkdir(parents=True, exist_ok=True)
+        _state_file().write_text(json.dumps({"mode": mode}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def clear_saved_mode():
+    try:
+        _state_file().unlink()
+    except OSError:
+        pass
 
 
 def mode_of_label(label):
@@ -20,9 +59,12 @@ def label_of_mode(mode):
 
 
 def initial_mode(ctx):
-    """The choice already made in this session, else the library's default mode (``MOLASS_FRONTING`` or ``'auto'``)."""
+    """The choice already made in this session, else the saved choice, else the library's default mode (``MOLASS_FRONTING`` or ``'auto'``)."""
     mode = getattr(ctx, "fronting_mode", None)
-    if mode in ("auto", "allow", "forbid"):
+    if mode in _MODES:
+        return mode
+    mode = saved_mode()
+    if mode:
         return mode
     try:
         from molass.Rigorous.FrontingPolicy import default_mode

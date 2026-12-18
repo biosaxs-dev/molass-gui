@@ -7,6 +7,11 @@ pipeline; what a menu or button does is a `molass` call, listed in `CONTEXT.md`.
 
 Headings: **Changed (behavior)**, **Added**, **Requires**.
 
+## Unreleased
+
+### Added
+- **"Always" next to the Fronting choice of the Quick View**: with the box checked, the mode shown (for example `Allow all`) is kept in `~/.molass-gui/fronting_mode.json` and is the choice of every new session, so that it does not have to be set again, and cannot be forgotten, for every analysis (the header of the rigorous view then says `Fronting allowed: all`; the exported notebook states `fronting='allow'`). While the box is on, changing the choice changes the kept one; unchecking it removes the file. The order is: the choice made in this session, the kept choice, the library default (`MOLASS_FRONTING` or Auto). The environment variable still works and needs no GUI.
+
 ## 0.8.1 (2026-12-16)
 
 Headline: a **Fronting** choice in the Quick View (Auto / Allow all / Forbid) instead of an environment variable, a start-estimate choice in the fork dialog, and the end of a session when its last window closes.
