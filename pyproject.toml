@@ -4,11 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "molass_gui"
-version = "0.8.1"
+version = "0.8.2"
 
 dependencies = [
-  "molass>=1.4.2",
-  "molass_legacy>=1.7.5",
+  "molass>=1.5.0",
+  "molass_legacy>=1.7.6",
   "nbformat",
 ]
 

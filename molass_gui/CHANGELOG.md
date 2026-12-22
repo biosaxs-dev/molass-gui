@@ -7,14 +7,20 @@ pipeline; what a menu or button does is a `molass` call, listed in `CONTEXT.md`.
 
 Headings: **Changed (behavior)**, **Added**, **Requires**.
 
-## Unreleased
+## 0.8.2 (2026-12-22)
+
+Headline: the Quick View starts with Fronting: Allow all (and asks the quick EGH fit for `refine_tau`), a kept Fronting choice, and **Recommend ranks…** that no longer fills rank 2 for a component whose second direction is not a c^2 term.
 
 ### Changed (behavior)
+- **Recommend ranks… fills the Ranks entry with the new `ranks_with_possible` of molass 1.5.0** (biosaxs-dev/molass-library#487): a component whose second direction reads `not_c2` is kept at rank 1 even when the Guinier-region rule says `possible`, and the text of the dialog shows the verdict per component and the low-q ratio. OAGI_INTERPARTICLE now gives **2,1** (it gave 2,2, which makes the Rg of the second component 28.1 A against 24.9 A at rank 1; with 2,1 the rigorous EDM run reaches SV 89.3 and 24.9 A, molass-researcher experiments 90 and 96). With an older molass the entry is filled as before.
 - **The Quick View starts with Fronting: Allow all** (it was Auto): a component that the quick EGH fit shows as not fronting is no longer pinned at `tau >= 0` / `b >= 0` for the upgrade and the rigorous stage unless you choose Auto or Forbid (OAGI_INTERPARTICLE: Auto pinned component 2, whose rigorous fit then fronts; molass-researcher experiments 79, 88, 90). The order of the start is: the choice made in this session, the kept choice (the "Always" box), `MOLASS_FRONTING` if set, else Allow all. The choice is stated in the exported notebook (`fronting='allow'`).
-- **Allow all also asks the quick EGH fit for `refine_tau`** (needs a molass with biosaxs-dev/molass-library#486; without it the quick fit is as before): the default quick EGH fit can leave a fronting component with a tail (OAGI_INTERPARTICLE component 2: tau / sigma +0.20 against -0.6 with the refinement). It applies to the plain default decomposition (no typed proportions or peak positions) and to the decomposition made after the choice; a choice changed in the Quick View does not refit.
+- **Allow all also asks the quick EGH fit for `refine_tau`** (needs molass 1.5.0, biosaxs-dev/molass-library#486; with an older molass the quick fit is as before): the default quick EGH fit can leave a fronting component with a tail (OAGI_INTERPARTICLE component 2: tau / sigma +0.20 against -0.6 with the refinement). It applies to the plain default decomposition (no typed proportions or peak positions) and to the decomposition made after the choice; a choice changed in the Quick View does not refit. Effect on a rigorous run (OAGI_INTERPARTICLE, ranks 2,1, EDM, 10 jobs, molass-researcher experiment 96): the start SV is 87.3 against about 85.8, the final SV the same (89.26 against 89.28); on one data set only.
 
 ### Added
 - **"Always" next to the Fronting choice of the Quick View**: with the box checked, the mode shown is kept in `~/.molass-gui/fronting_mode.json` and is the choice of every new session (for example to keep Auto or Forbid). While the box is on, changing the choice changes the kept one; unchecking it removes the file.
+
+### Requires
+- `molass>=1.5.0`, `molass_legacy>=1.7.6`.
 
 ## 0.8.1 (2026-12-16)
 
