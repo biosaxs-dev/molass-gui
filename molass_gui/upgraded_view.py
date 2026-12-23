@@ -126,7 +126,7 @@ class UpgradedView:
             side=tk.LEFT, padx=8)
 
         from molass_gui import notices as notices_module
-        self._notice_bar = notices_module.NoticeBar(win, self._notices)
+        self._notice_bar = notices_module.NoticeBar(win, self._notices + notices_module.bound_notices(self._decomp))
         # Show plot_components for the current model; overlay Rg curve immediately if
         # QuickView already computed it, otherwise compute it here in the background.
         result = self._decomp.plot_components(rgcurve=self._rgcurve, rg_cmap='YlGn',

@@ -22,7 +22,7 @@ from molass_gui.denss_view import show_denss_lazy
 from molass_gui.ranks_dialog import show_set_ranks_lazy
 from molass_gui.window_tree import register_window_cleanup, register_close_guard
 from molass_gui.trimming_info import fmt_fronting
-from molass_gui import busy, fork_dialog, fork_logic
+from molass_gui import busy, diagnostics, fork_dialog, fork_logic, notices
 
 _NUM_JOBS_DEFAULT = 10  # matches upgraded_view.py's New Analysis default
 
@@ -268,6 +268,9 @@ class RigorousView:
         # Optimization header (SV, evals, action button)
         hdr = ttk.Frame(win, padding=(8, 4))
         hdr.pack(fill=tk.X)
+        self._hdr = hdr
+        self._notice_bar = notices.NoticeBar(win, [])
+        self._launch_time = None
         self._status_var = tk.StringVar(value="")
         ttk.Label(hdr, textvariable=self._status_var, width=24).pack(side=tk.LEFT)
         self._sv_var = tk.StringVar(value="SV: \u2014")
@@ -686,6 +689,7 @@ class RigorousView:
         except (ValueError, tk.TclError):
             self._resume_jobs_n = 1
         gc.collect()    # see _optimize(): keep GC-driven Tk teardown on the main thread
+        self._launch_time = time.time()
         threading.Thread(target=self._launch_resume, daemon=True).start()
 
     def _launch_resume(self):
@@ -841,6 +845,7 @@ class RigorousView:
         # views) here on the main thread, so a GC pass triggered by the worker's
         # allocations cannot tear Tk objects down off-thread (Tcl_AsyncDelete).
         gc.collect()
+        self._launch_time = time.time()
         threading.Thread(target=self._launch, daemon=True).start()
 
     def _launch(self):
@@ -916,8 +921,16 @@ class RigorousView:
     def _on_started(self):
         self._action_btn.state(['!disabled'])
         self._status_var.set("Running\u2026")
+        self._show_start_bound_notice()
         self._after(0, self._watch_tick)
         self._after(500, self._ui_poll)
+
+    def _show_start_bound_notice(self):
+        """A start outside the optimizer's bounds is clipped, which the library only warns about (molass-library#478)."""
+        if self._launch_time is None:
+            return
+        logged = diagnostics.recent_warnings(seconds=time.time() - self._launch_time)
+        self._notice_bar.update(notices.start_bound_notices([w[2] for w in logged]), after=self._hdr)
 
     def _watch_tick(self):
         """Main-thread, self-rescheduling: redraw UV/XR/score panels every ~3 s.

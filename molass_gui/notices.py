@@ -81,6 +81,29 @@ def rank2_notices(caught):
     return ["The interparticle (rank-2) correction gave a result that deserves a second look; see Details for what molass says."] + messages
 
 
+def bound_notices(decomposition):
+    """The entries of ``decomposition.bound_report()`` that may need attention (molass-library#478): a component that wants to
+    front, a collapsed component (``c_inj`` on its floor) or the shared ``e`` on the edge of its range. ``b = 0`` / ``tau = 0``
+    of a component that may not front is expected (the header says which may front) and not shown. Never raises."""
+    try:
+        report = decomposition.bound_report()
+        found = [line for entry, line in zip(report.entries, report.lines())
+                 if entry["parameter"] in ("c_inj", "e") or "wants to front" in (entry.get("hint") or "")]
+    except Exception:
+        return []
+    if not found:
+        return []
+    return ["A parameter of this decomposition sits on a bound and may need attention; see Details."] + found
+
+
+def start_bound_notices(messages):
+    """The library's warning that a rigorous start is outside the bounds of the optimizer (molass-library#475), if among ``messages``."""
+    found = [m for m in dict.fromkeys(messages) if "outside the bounds of the optimizer" in m]
+    if not found:
+        return []
+    return ["The run started outside the optimizer's bounds and was clipped into them; see Details."] + found
+
+
 class NoticeBar:
     """A line with the first notice and a Details button, packed under the header; does nothing without notices.
     ``update()`` replaces the notices later (a step after the window was opened), packing the bar after ``after``."""

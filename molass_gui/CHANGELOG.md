@@ -7,6 +7,12 @@ pipeline; what a menu or button does is a `molass` call, listed in `CONTEXT.md`.
 
 Headings: **Changed (behavior)**, **Added**, **Requires**.
 
+## Unreleased
+
+### Added
+- **Notice for a parameter on a bound that may need attention** (biosaxs-dev/molass-library#478): the Upgraded View shows the entries of `decomp.bound_report()` where a component wants to front, has collapsed (`c_inj` on its floor) or the shared `e` is on the edge of its range. `b = 0` / `tau = 0` of a component that may not front is expected and not shown.
+- **Notice when a rigorous run started outside the optimizer's bounds** (the library's warning; the start is clipped).
+
 ## 0.8.2 (2026-12-22)
 
 Headline: the Quick View starts with Fronting: Allow all (and asks the quick EGH fit for `refine_tau`), a kept Fronting choice, and **Recommend ranks…** that no longer fills rank 2 for a component whose second direction is not a c^2 term.

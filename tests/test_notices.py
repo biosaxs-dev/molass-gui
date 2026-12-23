@@ -61,6 +61,27 @@ def root():
     r.destroy()
 
 
+def test_only_the_actionable_bound_entries_are_noticed():
+    def decomp(entries):
+        report = SimpleNamespace(entries=[e for e, _ in entries], lines=lambda: [line for _, line in entries])
+        return SimpleNamespace(bound_report=lambda: report)
+
+    expected = ({"parameter": "b", "hint": "tau/sigma 0.04"}, "component 1: b = 0")
+    wants = ({"parameter": "b", "hint": "... it wants to front (fronting='allow' for this component)"}, "component 2: b = 0, wants to front")
+    collapsed = ({"parameter": "c_inj", "hint": None}, "component 2: c_inj = 0.05")
+    assert notices.bound_notices(decomp([expected])) == []
+    got = notices.bound_notices(decomp([expected, wants, collapsed]))
+    assert got[0].startswith("A parameter") and got[1:] == [wants[1], collapsed[1]]
+    assert notices.bound_notices(object()) == []                   # an older decomposition without bound_report
+
+
+def test_only_the_start_outside_bounds_warning_is_noticed():
+    text = "The start of the rigorous optimization is outside the bounds of the optimizer: K = 241.5 (bounds 500 to 2000)."
+    assert notices.start_bound_notices(["something else"]) == []
+    got = notices.start_bound_notices(["something else", text, text])
+    assert got[0].startswith("The run started outside") and got[1:] == [text]
+
+
 def test_the_bar_shows_the_first_notice_and_a_details_dialog(root, monkeypatch):
     shown = []
     import molass_gui.error_dialog as error_dialog
