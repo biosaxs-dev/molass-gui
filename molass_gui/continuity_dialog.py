@@ -2,9 +2,9 @@
 
 Shows ``Decomposition.get_continuity_report()``: the verdict with the numbers behind it (text) and
 the data Rg curve with the plateaus found and the component Rg values (figure). The verdict is
-``discrete``, ``one distinct species found``, ``no evidence for distinct species`` or ``undetermined``,
-never "continuum"; the dialog adds no interpretation of its own. Computation is cheap once the Rg curve
-exists, which the views already hold (it is passed on, not refitted).
+``discrete``, ``no evidence for distinct species`` or ``undetermined``, never "continuum"; the
+dialog adds no interpretation of its own. Computation is cheap once the Rg curve exists, which the
+views already hold (it is passed on, not refitted).
 """
 import tkinter as tk
 from tkinter import ttk
