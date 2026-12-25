@@ -7,11 +7,16 @@ pipeline; what a menu or button does is a `molass` call, listed in `CONTEXT.md`.
 
 Headings: **Changed (behavior)**, **Added**, **Requires**.
 
-## Unreleased
+## 0.8.3 (2026-12-25)
+
+Headline: notices for actionable parameter bounds and a clipped rigorous start.
 
 ### Added
 - **Notice for a parameter on a bound that may need attention** (biosaxs-dev/molass-library#478): the Upgraded View shows the entries of `decomp.bound_report()` where a component wants to front, has collapsed (`c_inj` on its floor) or the shared `e` is on the edge of its range. `b = 0` / `tau = 0` of a component that may not front is expected and not shown.
 - **Notice when a rigorous run started outside the optimizer's bounds** (the library's warning; the start is clipped).
+
+### Requires
+- `molass>=1.6.0`, `molass_legacy>=1.7.7`.
 
 ## 0.8.2 (2026-12-22)
 
